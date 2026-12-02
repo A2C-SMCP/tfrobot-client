@@ -41,6 +41,7 @@ import {
   type ConversationWorkspaceBinding,
 } from '@turingfocus/chat-kit';
 import { useTranslation } from 'react-i18next';
+import dayjs from 'dayjs';
 
 import {
   currentEmployeeResource,
@@ -72,6 +73,12 @@ import { createChatResourcePort } from './chatResources';
 const { Text, Title } = Typography;
 const EMPTY_EMPLOYEES: DigitalEmployeeBrief[] = [];
 let lastSelectionRevision = 0;
+
+// Use the device timezone; retain its offset in event tooltips and details.
+function formatLocalChatTimestamp(timestamp: number): string {
+  const date = dayjs(timestamp);
+  return date.isValid() ? date.format('YYYY-MM-DD HH:mm:ss Z') : '—';
+}
 
 type Translator = (key: string, options?: Record<string, unknown>) => string;
 type ChatThemeStyle = CSSProperties & Record<`--chat-${string}`, string>;
@@ -292,6 +299,7 @@ export function CompactChatWorkspace({ labels, leaseId, platformId }: CompactCha
         selectedConversationId={snapshot.selectedConversationId}
       >
         <ChatConversationView sendShortcut="enter" getDeadlineAt={getChatDeadlineAt} labels={labels}
+          formatTimestamp={formatLocalChatTimestamp}
           eventDetailMode={active ? detailMode : 'split'} onEventDetailModeChange={setDetailMode} />
       </ChatUiShell>
       <Modal
