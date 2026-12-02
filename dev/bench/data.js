@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1795622262151,
+  "lastUpdate": 1796221044566,
   "repoUrl": "https://github.com/A2C-SMCP/tfrobot-client",
   "entries": {
     "Benchmark": [
@@ -837,6 +837,88 @@ window.BENCHMARK_DATA = {
             "name": "sdk_config/add_config",
             "value": 846231,
             "range": "± 6594",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "8985917+huruize007@user.noreply.gitee.com",
+            "name": "huruize"
+          },
+          "committer": {
+            "email": "8985917+huruize007@user.noreply.gitee.com",
+            "name": "huruize"
+          },
+          "distinct": true,
+          "id": "95b36a05954296f63cae6e539b28e254a0609469",
+          "message": "fix(chat): display timestamps in the system timezone\n\nUse the Chat Kit formatter hook with local Day.js formatting and retain the UTC offset in details. Cover message, event, and detail rendering through the published kit.",
+          "timestamp": "2026-12-02T21:57:32+08:00",
+          "tree_id": "861a50a2e7426bb6aa5e31dba3fa5d4cb3383343",
+          "url": "https://github.com/A2C-SMCP/tfrobot-client/commit/95b36a05954296f63cae6e539b28e254a0609469"
+        },
+        "date": 1796221043938,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "log_write_single",
+            "value": 69391,
+            "range": "± 195779",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/10",
+            "value": 35537,
+            "range": "± 285",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/100",
+            "value": 174359,
+            "range": "± 3616",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/1000",
+            "value": 782992,
+            "range": "± 11892",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_keyword_filter",
+            "value": 5480559,
+            "range": "± 63265",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_level_filter",
+            "value": 1171131,
+            "range": "± 17698",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_cleanup_10k",
+            "value": 13514488,
+            "range": "± 201337",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/load_50_configs",
+            "value": 375034,
+            "range": "± 3042",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/save_50_configs",
+            "value": 490328,
+            "range": "± 25560",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/add_config",
+            "value": 1062270,
+            "range": "± 39195",
             "unit": "ns/iter"
           }
         ]
