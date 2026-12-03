@@ -165,8 +165,10 @@ pub async fn refresh_skills_core(
     let started = std::time::Instant::now();
     let result = async {
         let runtime = runtime_for_instance(state, instance_id).await?;
-        runtime.mark_sdk_skills_dirty().await;
-        Ok(())
+        runtime
+            .refresh_sdk_skills()
+            .await
+            .map_err(|message| SkillCommandError::RuntimeUnavailable { message })
     }
     .await;
     record_skill_activity(
@@ -852,7 +854,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn refresh_skills_marks_registry_dirty_without_client_scan() {
+    async fn refresh_skills_uses_sdk_registry_refresh() {
         let (state, _dir) = test_state();
         state
             .computer_registry

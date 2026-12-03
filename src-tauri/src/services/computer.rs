@@ -2798,6 +2798,22 @@ impl ComputerInstanceRuntime {
         self.computer.read().await.mark_skills_dirty();
     }
 
+    /// Explicitly refresh the SDK registry before publishing its updated contents.
+    /// The existing mutation lease serializes refreshes and keeps this generation stable.
+    pub async fn refresh_sdk_skills(&self) -> Result<(), String> {
+        let _lease = self.acquire_skill_mutation_lease().await?;
+        if !self.is_running().await {
+            return Err("Computer runtime must be running to refresh skills".to_string());
+        }
+        let computer = self.computer.read().await;
+        // TODO(rust-sdk#308): consume structured refresh outcomes when available. SDK 0.5.0
+        // logs per-source staging failures; this API cannot distinguish them from empty results.
+        computer.restage_mcp_skills(None).await;
+        computer.invalidate_user_skills().await;
+        computer.mark_skills_dirty();
+        Ok(())
+    }
+
     pub async fn sdk_add_marketplace(
         &self,
         git_url: &str,

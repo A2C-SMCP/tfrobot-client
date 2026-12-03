@@ -131,7 +131,7 @@ interface SkillState extends InstanceSkillRecord {
   activeInstanceId: string | null;
   recordsByInstanceId: Record<string, InstanceSkillRecord>;
 
-  fetchSkills: (instanceId: string) => Promise<void>;
+  fetchSkills: (instanceId: string, options?: { throwOnError: boolean }) => Promise<void>;
   refreshSkills: (instanceId: string) => Promise<void>;
   selectSkill: (instanceId: string, name: string) => Promise<void>;
   openLocalSkillsRoot: (instanceId: string) => Promise<void>;
@@ -285,7 +285,7 @@ let navigationRequestSequence = 0;
 export const useSkillStore = create<SkillState>((set, get) => ({
   ...initialState,
 
-  fetchSkills: async (instanceId) => {
+  fetchSkills: async (instanceId, options) => {
     const requestId = ++navigationRequestSequence;
     setInstanceRecord(set, instanceId, (record) => ({
       ...record,
@@ -315,12 +315,14 @@ export const useSkillStore = create<SkillState>((set, get) => ({
         await get().selectSkill(instanceId, selectedName);
       }
     } catch (e) {
-      if (!isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) return;
-      setInstanceRecord(set, instanceId, (record) => ({
-        ...record,
-        error: formatInvokeError(e),
-        loadingSkills: false,
-      }));
+      if (isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) {
+        setInstanceRecord(set, instanceId, (record) => ({
+          ...record,
+          error: formatInvokeError(e),
+          loadingSkills: false,
+        }));
+      }
+      if (options?.throwOnError) throw e;
     }
   },
 
@@ -334,17 +336,18 @@ export const useSkillStore = create<SkillState>((set, get) => ({
     }));
     try {
       await invoke('refresh_skills', { instanceId });
-      if (!isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) return;
-      await get().fetchSkills(instanceId);
     } catch (e) {
-      if (!isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) return;
-      setInstanceRecord(set, instanceId, (record) => ({
-        ...record,
-        error: formatInvokeError(e),
-        loadingSkills: false,
-      }));
+      if (isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) {
+        setInstanceRecord(set, instanceId, (record) => ({
+          ...record,
+          error: formatInvokeError(e),
+          loadingSkills: false,
+        }));
+      }
       throw e;
     }
+    if (!isCurrentRequest(get(), instanceId, requestId, 'skillsRequestId')) return;
+    await get().fetchSkills(instanceId, { throwOnError: true });
   },
 
   selectSkill: async (instanceId, name) => {

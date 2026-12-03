@@ -127,6 +127,40 @@ describe('skillStore', () => {
     });
   });
 
+  it('waits for resource discovery before reading the refreshed registry', async () => {
+    const refresh = deferred<void>();
+    mockedInvoke.mockReturnValueOnce(refresh.promise).mockResolvedValueOnce([]);
+    const pending = useSkillStore.getState().refreshSkills('computer-a');
+    expect(mockedInvoke).toHaveBeenCalledTimes(1);
+    expect(useSkillStore.getState().loadingSkills).toBe(true);
+    refresh.resolve();
+    await pending;
+    expect(mockedInvoke).toHaveBeenLastCalledWith('list_skills', { instanceId: 'computer-a' });
+    expect(useSkillStore.getState().loadingSkills).toBe(false);
+  });
+
+  it('rejects refresh when reading the refreshed registry fails', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined).mockRejectedValueOnce('registry unavailable');
+    await expect(useSkillStore.getState().refreshSkills('computer-a'))
+      .rejects.toBe('registry unavailable');
+    expect(useSkillStore.getState()).toMatchObject({ error: 'registry unavailable', loadingSkills: false });
+  });
+
+  it.each(['refresh_skills', 'list_skills'])('propagates a stale %s failure without changing the active instance', async (failingCommand) => {
+    const failure = deferred<unknown>();
+    mockedInvoke.mockImplementation((command, args) => {
+      if ((args as { instanceId: string }).instanceId === 'computer-b') return Promise.resolve([]);
+      return command === failingCommand ? failure.promise : Promise.resolve(undefined);
+    });
+    const refresh = useSkillStore.getState().refreshSkills('computer-a');
+    const rejected = expect(refresh).rejects.toBe('refresh failed');
+    await vi.waitFor(() => expect(mockedInvoke).toHaveBeenCalledWith(failingCommand, { instanceId: 'computer-a' }));
+    await useSkillStore.getState().fetchSkills('computer-b');
+    failure.reject('refresh failed');
+    await rejected;
+    expect(useSkillStore.getState()).toMatchObject({ activeInstanceId: 'computer-b', error: null, loadingSkills: false });
+  });
+
   it('ignores stale refresh responses from a previous instance', async () => {
     const refreshA = deferred<void>();
     const fetchB = deferred<Array<{ name: string; source: string; path: string; description: string }>>();
