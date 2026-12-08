@@ -21,6 +21,8 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
   let remembered: string | null;
   let readFails: boolean;
   let writeFails: boolean;
+  let statusFailure: number | undefined;
+  let listFails: boolean;
   let statuses: Map<string, number>;
   let loaded: string[];
   let list: number[];
@@ -34,11 +36,18 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     await i18n.changeLanguage('en');
-    clients = []; remembered = '99'; readFails = false; writeFails = false; statuses = new Map();
+    clients = []; remembered = '99'; readFails = false; writeFails = false; statusFailure = undefined; listFails = false; statuses = new Map();
     loaded = []; list = [42, 43]; writes.length = 0; held = undefined; holdId = undefined;
     http = createServer((request, response) => {
       const path = new URL(request.url ?? '/', 'http://localhost').pathname;
-      if (path.endsWith('/status')) return envelope(response, { working: false, task_id: null });
+      if (path.endsWith('/status')) {
+        if (statusFailure !== undefined) {
+          response.writeHead(statusFailure, { 'Content-Type': 'application/json' });
+          response.end(JSON.stringify({ code: statusFailure, message: 'TypeError: ConnectionPool.get_connection()' }));
+          return;
+        }
+        return envelope(response, { working: false, task_id: null });
+      }
       if (path.endsWith('/messages')) {
         const id = path.match(/conversations\/(\d+)/)?.[1] ?? '';
         loaded.push(id);
@@ -46,10 +55,13 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
         if (statuses.has(id)) return envelope(response, null, statuses.get(id));
         return envelope(response, { messages: [message(id)], events: [], cursor: null });
       }
-      if (path.endsWith('/conversations')) return envelope(response, {
-        conversations: list.map((id) => ({ conversationId: id, title: `Conversation ${id}`, description: null,
-          updateTimestamp: 1_800_000_000_000 - id })), cursor: null,
-      });
+      if (path.endsWith('/conversations')) {
+        if (listFails) return envelope(response, null, 503);
+        return envelope(response, {
+          conversations: list.map((id) => ({ conversationId: id, title: `Conversation ${id}`, description: null,
+            updateTimestamp: 1_800_000_000_000 - id })), cursor: null,
+        });
+      }
       envelope(response, null, 404);
     });
     sockets = new SocketServer(http, { transports: ['websocket'], cors: { origin: '*' } });
@@ -120,19 +132,102 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
   });
   it('keeps the saved ID on temporary server failure and restores it on retry', async () => {
     statuses.set('99', 503); mount();
-    await screen.findByText(/Could not restore or save/);
+    await screen.findByText(/Could not open this conversation/);
     expect(remembered).toBe('99'); expect(writes).toEqual([]);
     statuses.clear();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    readFails = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('History 99');
+  });
+  it.each([403, 404, 500])('offers one safe retry when the restored conversation status returns %s', async (status) => {
+    statusFailure = status;
+    mount();
+    await screen.findByText(/Could not open this conversation/);
+    expect(screen.queryByText(/ConnectionPool/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^(Retry|Try again)$/ })).toHaveLength(1);
+    expect(writes).toEqual([]);
+
+    statusFailure = undefined;
+    readFails = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('History 99');
+    await waitFor(() => expect(writes).toEqual(['99']));
+    expect(screen.queryByRole('button', { name: /^(Retry|Try again)$/ })).not.toBeInTheDocument();
+  });
+  it('does not overwrite the saved conversation when a manual switch fails and retries the target', async () => {
+    mount();
+    await screen.findByText('History 99');
+    await waitFor(() => expect(writes).toEqual(['99']));
+
+    statusFailure = 500;
+    await select(43);
+    await screen.findByText(/Could not open this conversation/);
+    expect(screen.getByText('History 99')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History' })).toBeEnabled();
+    expect(writes).toEqual(['99']);
+
+    statusFailure = undefined;
+    fireEvent.click(screen.getByRole('button', { name: /^(Retry|Try again)$/ }));
+    await screen.findByText('History 43');
+    await waitFor(() => expect(writes).toEqual(['99', '43']));
+  });
+  it('does not save a cached selection when its server load fails', async () => {
+    mount();
+    await screen.findByText('History 99');
+    await select(43);
+    await waitFor(() => expect(remembered).toBe('43'));
+    await select(42);
+    await waitFor(() => expect(remembered).toBe('42'));
+    const confirmedWrites = writes.slice();
+
+    statuses.set('43', 500);
+    await select(43);
+    await waitFor(() => expect(clients[0].getCacheState()).toMatchObject({
+      conversationId: '43', source: 'memory', status: 'error',
+    }));
+    expect(remembered).toBe('42');
+    expect(writes).toEqual(confirmedWrites);
+    expect(screen.getByText('History 43')).toBeInTheDocument();
+    await screen.findByText(/Could not open this conversation/);
+
+    statuses.clear();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(writes).toEqual([...confirmedWrites, '43']));
   });
   it('allows manual selection after a preference read failure without auto-selecting the first item', async () => {
     readFails = true; mount();
-    await screen.findByText(/Could not restore or save/);
+    await screen.findByText(/Could not read your last conversation/);
     expect(loaded).toEqual([]); expect(writes).toEqual([]);
     await select(43);
     await screen.findByText('History 43');
     await waitFor(() => expect(remembered).toBe('43'));
+  });
+  it('retries the history list separately while keeping an opened conversation readable', async () => {
+    listFails = true;
+    mount();
+    await screen.findByText('History 99');
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    await screen.findByText('Could not load the conversation list.');
+    const previousLoads = loaded.slice();
+
+    listFails = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByText('Could not load the conversation list.')).not.toBeInTheDocument());
+    expect(screen.getByText('History 99')).toBeInTheDocument();
+    expect(loaded).toEqual(previousLoads);
+  });
+  it('retries a failed initial list without rereading the local position', async () => {
+    remembered = null;
+    listFails = true;
+    mount();
+    await screen.findByText('Could not load the conversation list.');
+    expect(loaded).toEqual([]);
+
+    readFails = true;
+    listFails = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText('History 42');
+    await waitFor(() => expect(writes).toEqual(['42']));
   });
   it('does not let a late restore override a newer manual selection', async () => {
     holdId = '99'; mount();
@@ -160,7 +255,7 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
   it('retries a failed write without selecting a different conversation', async () => {
     writeFails = true; mount();
     await screen.findByText('History 99');
-    await screen.findByText(/Could not restore or save/);
+    await screen.findByText(/Could not save your current conversation/);
     writeFails = false;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(writes).toEqual(['99']));
