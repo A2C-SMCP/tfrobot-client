@@ -34,6 +34,7 @@ import {
   ChatResourceProvider,
   ChatUiShell,
   OwnedChatProvider,
+  useChatSelector,
   useConversationWorkspace,
   type ChatContentState,
   type ChatError,
@@ -113,6 +114,8 @@ function contentStateFor(
   snapshot: WorkspaceSnapshot,
   refresh: () => void,
   retrySelection: (() => void) | undefined,
+  conversationLoadFailed: string,
+  conversationListLoadFailed: string,
 ): ChatContentState {
   if (!ready) return { kind: 'loading' };
   if (snapshot.selectionStatus === 'ready') return { kind: 'ready' };
@@ -121,14 +124,14 @@ function contentStateFor(
     const error = snapshot.selectionError;
     return {
       kind: error?.code === 'network' ? 'disconnected' : 'error',
-      ...(error === undefined ? {} : { description: error.message }),
+      description: conversationLoadFailed,
       ...(retrySelection === undefined ? {} : { onRetry: retrySelection }),
     };
   }
   if (snapshot.listStatus === 'error' && snapshot.selectedConversationId === undefined) {
     return {
       kind: snapshot.listError?.code === 'network' ? 'disconnected' : 'error',
-      ...(snapshot.listError === undefined ? {} : { description: snapshot.listError.message }),
+      description: conversationListLoadFailed,
       onRetry: refresh,
     };
   }
@@ -233,6 +236,7 @@ export function CompactChatWorkspace({ labels, leaseId, platformId }: CompactCha
   }, [workspace.controller]);
 
   const snapshot = workspace.snapshot;
+  const visibleConversationId = useChatSelector((chat) => chat?.conversation.id);
   const refresh = useCallback(() => {
     void workspace.refresh();
   }, [workspace]);
@@ -245,9 +249,33 @@ export function CompactChatWorkspace({ labels, leaseId, platformId }: CompactCha
       }),
     [retryConversationId, workspace],
   );
-  const contentState: ChatContentState = restoration.restoring ? { kind: 'loading' }
-    : restoration.empty ? { kind: 'empty' }
-    : contentStateFor(workspace.ready, snapshot, refresh, retrySelection);
+  const conversationLoadFailed = t('chat.conversationLoadFailed');
+  const conversationListLoadFailed = t('chat.conversationListLoadFailed');
+  const selectionError = snapshot.selectionError;
+  const retainedHistoryLoadFailed = restoration.phase === 'idle'
+    && selectionError !== undefined && selectionError.code !== 'authentication'
+    && retryConversationId !== undefined
+    && visibleConversationId !== undefined && visibleConversationId === snapshot.selectedConversationId
+    && (retryConversationId !== visibleConversationId || (
+      snapshot.selectionStatus === 'ready' && selectionError.code !== 'authorization' && selectionError.code !== 'not-found'
+    ));
+  const historyListFailed = snapshot.listError !== undefined
+    && restoration.phase !== 'list-error'
+    && (snapshot.selectedConversationId !== undefined || snapshot.selectionStatus === 'error');
+  const contentState: ChatContentState = restoration.phase === 'restoring' ? { kind: 'loading' }
+    : restoration.phase === 'empty' ? { kind: 'empty' }
+    : restoration.phase === 'load-error' ? {
+      kind: snapshot.selectionError?.code === 'network' ? 'disconnected' : 'error',
+      description: conversationLoadFailed,
+      onRetry: restoration.retryRestore,
+    }
+    : restoration.phase === 'list-error' ? {
+      kind: snapshot.listError?.code === 'network' ? 'disconnected' : 'error',
+      description: conversationListLoadFailed,
+      onRetry: restoration.retryRestore,
+    }
+    : retainedHistoryLoadFailed ? { kind: 'ready' }
+    : contentStateFor(workspace.ready, snapshot, refresh, retrySelection, conversationLoadFailed, conversationListLoadFailed);
 
   const create = useCallback(async () => {
     const normalizedTitle = title.trim();
@@ -267,26 +295,27 @@ export function CompactChatWorkspace({ labels, leaseId, platformId }: CompactCha
     conversationTitle: selectedConversation?.title ?? labels.conversationListLabel ?? 'Conversations',
     conversationHistoryOpen: active && historyOpen,
     conversationHistoryItems: snapshot.conversations,
-    conversationHistoryLoading: snapshot.listStatus === 'loading',
-    conversationHistoryError: snapshot.listError?.message,
+    conversationHistoryLoading: snapshot.listStatus === 'loading' && snapshot.conversations.length === 0,
+    conversationHistoryError: snapshot.listError && snapshot.conversations.length === 0 ? conversationListLoadFailed : undefined,
     onConversationHistoryOpenChange: setHistoryOpen,
     onNewConversation: () => setCreateOpen(true),
   };
 
   return (
     <ConfigProvider theme={chatWorkspaceTheme(dark)} button={{ autoInsertSpace: false }}>
-      <AntApp style={{ height: '100%', minHeight: 0 }}>
-      {restoration.error && <Alert type="warning" showIcon message={t('chat.restorePositionFailed')}
-        action={<Button onClick={restoration.retry}>{t('common.retry')}</Button>} />}
+      <AntApp style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      {restoration.phase === 'read-error' && <Alert type="warning" showIcon message={t('chat.readConversationPositionFailed')}
+        action={<Button onClick={restoration.retryRestore}>{t('common.retry')}</Button>} />}
+      {restoration.saveFailed && <Alert type="warning" showIcon message={t('chat.saveConversationPositionFailed')}
+        action={<Button onClick={restoration.retrySavePosition}>{t('common.retry')}</Button>} />}
+      {retainedHistoryLoadFailed && <Alert type="warning" showIcon message={conversationLoadFailed}
+        action={retrySelection && <Button onClick={retrySelection}>{t('common.retry')}</Button>} />}
+      {historyListFailed && <Alert type="warning" showIcon message={conversationListLoadFailed}
+        action={<Button onClick={refresh}>{t('common.retry')}</Button>} />}
       <ChatUiShell
-        styles={{ root: { border: 0, borderRadius: 0 } }}
+        styles={{ root: { border: 0, borderRadius: 0, flex: '1 1 0', height: 'auto', minHeight: 0 } }}
         compactNavigation={compactNavigation}
         contentState={contentState}
-        conversationListError={
-          snapshot.listStatus !== 'error' || snapshot.listError === undefined
-            ? undefined
-            : { message: snapshot.listError.message, onRetry: refresh }
-        }
         conversationListLoading={!workspace.ready || snapshot.listStatus === 'loading'}
         conversations={snapshot.conversations}
         labels={labels}

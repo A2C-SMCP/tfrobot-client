@@ -22,6 +22,10 @@ import type {
 } from '@/stores/managerStore';
 
 const chatKitMock = vi.hoisted(() => ({
+  client: {
+    getCacheState: vi.fn(() => ({ status: 'disabled' })),
+    subscribeCacheState: vi.fn(() => ({ dispose: vi.fn() })),
+  },
   platforms: vi.fn(async () => ({ ok: true, value: [{ platformId: 1, name: 'Default' }] })),
   createFactory: vi.fn((_options: unknown) => ({ create: vi.fn(), getDisposeOptions: vi.fn() })),
   useConversationWorkspace: vi.fn(),
@@ -34,6 +38,8 @@ vi.mock('@turingfocus/chat-kit', () => ({
   ChatUiShell: () => <div>Managed Chat Workspace</div>,
   ChatConversationView: () => null,
   ChatResourceProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  useChatClient: () => chatKitMock.client,
+  useChatSelector: () => undefined,
   useConversationWorkspace: chatKitMock.useConversationWorkspace,
 }));
 
