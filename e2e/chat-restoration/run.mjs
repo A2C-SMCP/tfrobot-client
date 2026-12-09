@@ -12,11 +12,20 @@ const shellReport = process.env.CHAT_UPGRADE_SHELL_REPORT
   ? JSON.parse(await readFile(process.env.CHAT_UPGRADE_SHELL_REPORT, 'utf8')) : undefined;
 if (shellReport) assert.equal(shellReport.passed, true);
 const joins = [];
+let statusUnavailable = false;
+let missedMessage = false;
 const http = createServer((request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
   let data;
   if (path.endsWith('/platforms')) data = [{ platformId: 1, name: 'Fixture' }];
-  else if (path.endsWith('/status')) data = { working: false, task_id: null };
+  else if (path.endsWith('/status')) {
+    if (statusUnavailable) {
+      response.writeHead(500, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ code: 500, message: 'Fixture run status failure' }));
+      return;
+    }
+    data = { working: false, task_id: null };
+  }
   else if (path.endsWith('/messages')) {
     const id = Number(path.match(/conversations\/(\d+)/)?.[1]);
     data = { messages: [{ msgId: `message-${id}`, conversationId: id, content: `History ${id}`,
@@ -25,6 +34,12 @@ const http = createServer((request, response) => {
       events: shellReport ? [{ eventId: `long-tool-${id}`, conversationId: String(id),
         eventScene: 'Tool', status: 'success', createTimestamp: 10, transitionId: 'end',
         content: { toolReturn: { origin: shellReport.shellOutput, meta: { success: true, done: true } } } }] : [], cursor: null };
+    if (missedMessage && id === 99) {
+      data.messages.unshift({
+        ...data.messages[0], msgId: 'missed-message', content: 'Recovered after reconnect',
+        createTimestamp: 1800000000100,
+      });
+    }
   } else if (path.endsWith('/conversations')) data = { conversations: [42, 99].map(id => ({
     conversationId: id, title: `Conversation ${id}`, description: null, updateTimestamp: 1800000000000 - id,
   })), cursor: null };
@@ -95,11 +110,26 @@ try {
   await first.wait(e => e.kind === 'render' && e.marker === 'History 99');
   await first.wait(e => e.kind === 'saved' && e.employeeId === '43' && e.conversationId === '99');
   await first.quit();
+  statusUnavailable = true;
   const second = launch('restart');
   await second.wait(e => e.kind === 'render' && e.marker === 'History 99');
+  await second.wait(e => e.kind === 'run-status' && e.unavailable === true);
   assert.deepEqual(second.events.filter(e => e.kind === 'opened').map(e => e.employeeId), [43]);
   assert(!second.events.some(e => e.kind === 'render' && e.marker === 'History 42'));
   await second.wait(e => e.kind === 'saved' && e.employeeId === '43' && e.conversationId === '99');
+  statusUnavailable = false;
+  second.send(clickWhen('button', 'Try again'));
+  const recovered = await second.wait(e => e.kind === 'run-status' && e.unavailable === false);
+  assert.equal(recovered.retainedHistory, true);
+  const reconnectEventStart = second.events.length;
+  statusUnavailable = true;
+  missedMessage = true;
+  const activeSocket = sockets.of('/chat').sockets.get(joins.at(-1)?.socket);
+  assert(activeSocket, 'The restored conversation must have an active socket');
+  activeSocket.conn.close();
+  await second.wait(e => e.kind === 'render' && e.marker === 'Recovered after reconnect');
+  await second.wait(e => e.kind === 'run-status' && e.unavailable === true && e.retainedHistory === true
+    && second.events.indexOf(e) >= reconnectEventStart);
   await second.quit();
   await writeFile(join(directory, 'result.json'), JSON.stringify({ passed: true, observations }, null, 2));
   console.log(`PASS: ${directory}/result.json`);

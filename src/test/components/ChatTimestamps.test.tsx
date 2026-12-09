@@ -52,11 +52,12 @@ it.each(['2026-12-02T20:52:55Z', '2026-07-02T20:52:55Z'])(
     </ChatProvider>);
     try {
       await screen.findByText('Timezone fixture message', {}, { timeout: 5000 });
-      expect(screen.getByText(`assistant · ${full}`)).toBeInTheDocument();
-      expect(screen.getByTitle(full)).toHaveTextContent(full.slice(11, 19));
+      const message = screen.getByRole('group', { name: 'assistant' });
+      expect(within(message).getByTitle(full)).toHaveAttribute('datetime', new Date(timestamp).toISOString());
+      expect(screen.getAllByTitle(full)).toHaveLength(2);
       fireEvent.click(screen.getByRole('button', { name: /Open event details:/ }));
       const dialog = await screen.findByRole('dialog', { name: 'Event details' });
-      expect(within(dialog).getByText(full)).toBeInTheDocument();
+      expect(within(dialog).getByTitle(full)).toHaveTextContent(full);
     } finally {
       view.unmount();
       await client.dispose({ deadlineAt: Date.now() + 5000 });
