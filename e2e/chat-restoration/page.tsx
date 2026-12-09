@@ -26,10 +26,19 @@ useManagerStore.setState({ context, employeeResources: { [scope]: {
   selectedEmployeeId: null, connectingEmployeeId: null,
 } } });
 const seen = new Set<string>();
+let runStatusUnavailable = false;
 new MutationObserver(() => {
-  const markers = document.body.innerText.match(/History (?:42|99)/g) ?? [];
+  const text = document.body.innerText;
+  const markers = text.match(/History (?:42|99)|Recovered after reconnect/g) ?? [];
   for (const marker of markers) {
     if (!seen.has(marker)) { seen.add(marker); void invoke('acceptance_event', { event: { kind: 'render', marker } }); }
+  }
+  const unavailable = text.includes('Conversation run status is unavailable.');
+  if (unavailable !== runStatusUnavailable) {
+    runStatusUnavailable = unavailable;
+    void invoke('acceptance_event', { event: {
+      kind: 'run-status', unavailable, retainedHistory: text.includes('History 99'),
+    } });
   }
 }).observe(document.getElementById('root')!, { childList: true, subtree: true, characterData: true });
 window.addEventListener('error', (event) => { void invoke('acceptance_event', { event: { kind: 'error', message: event.message } }); });

@@ -42,7 +42,10 @@ The first process starts with no preference, opens Robot 43 through the real UI,
 then selects Conversation 99 (not the first entry) without sending a message.
 After native disk-write acknowledgement, it quits and waits for process exit.
 A new process using the same isolated temporary directory must open only Robot 43
-and render History 99 without first rendering History 42. It writes `result.json`
+and render History 99 without first rendering History 42. On restart the status
+endpoint returns HTTP 500. The runner verifies that history remains visible,
+retries status from the UI, then interrupts the WebSocket with status failing
+again and checks that the missed message is recovered. It writes `result.json`
 with observed native events in the printed temporary directory.
 
 This proves native UI → IPC → production preference file → process restart →

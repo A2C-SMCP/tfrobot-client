@@ -139,7 +139,7 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('History 99');
   });
-  it.each([403, 404, 500])('offers one safe retry when the restored conversation status returns %s', async (status) => {
+  it.each([403, 404])('offers one safe retry when the restored conversation status returns %s', async (status) => {
     statusFailure = status;
     mount();
     await screen.findByText(/Could not open this conversation/);
@@ -154,19 +154,34 @@ describe('restart selection using real Chat Kit and HTTP/Socket.IO', () => {
     await waitFor(() => expect(writes).toEqual(['99']));
     expect(screen.queryByRole('button', { name: /^(Retry|Try again)$/ })).not.toBeInTheDocument();
   });
+  it('restores readable history when status returns 500 and retries status in place', async () => {
+    statusFailure = 500;
+    mount();
+    await screen.findByText('History 99');
+    const notice = await screen.findByText('Conversation run status is unavailable.');
+    expect(screen.queryByText(/Could not open this conversation|ConnectionPool/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    await waitFor(() => expect(writes).toEqual(['99']));
+
+    statusFailure = undefined;
+    readFails = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.getByText('History 99')).toBeInTheDocument();
+    await waitFor(() => expect(notice).not.toBeInTheDocument());
+  });
   it('does not overwrite the saved conversation when a manual switch fails and retries the target', async () => {
     mount();
     await screen.findByText('History 99');
     await waitFor(() => expect(writes).toEqual(['99']));
 
-    statusFailure = 500;
+    statuses.set('43', 500);
     await select(43);
     await screen.findByText(/Could not open this conversation/);
     expect(screen.getByText('History 99')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'History' })).toBeEnabled();
     expect(writes).toEqual(['99']);
 
-    statusFailure = undefined;
+    statuses.clear();
     fireEvent.click(screen.getByRole('button', { name: /^(Retry|Try again)$/ }));
     await screen.findByText('History 43');
     await waitFor(() => expect(writes).toEqual(['99', '43']));
