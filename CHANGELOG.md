@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — 2026-12-10
+
+- Add a French interface alongside English and Chinese, including client controls and chat UI.
+- Follow the system’s preferred language by default, and save manual language choices across restarts.
+- Fix authenticated image previews in chat and integrate Chat Kit 0.15.1.
+
 ## 0.3.2 — 2026-11-26
 
 - Make Computer names easier to scan and open, with compact icon actions for starting and connecting.
