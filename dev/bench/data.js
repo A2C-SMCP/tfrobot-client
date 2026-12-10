@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796221044566,
+  "lastUpdate": 1796904743349,
   "repoUrl": "https://github.com/A2C-SMCP/tfrobot-client",
   "entries": {
     "Benchmark": [
@@ -919,6 +919,90 @@ window.BENCHMARK_DATA = {
             "name": "sdk_config/add_config",
             "value": 1062270,
             "range": "± 39195",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "394943230@qq.com",
+            "name": "hrz",
+            "username": "hrz394943230"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "99b2b61e6c08a2e0085fd56c9150c0a9ec679abb",
+          "message": "Merge pull request #137 from A2C-SMCP/fix/ci-isolate-criterion-output\n\nfix(ci): isolate Criterion benchmark output",
+          "timestamp": "2026-12-10T19:59:47+08:00",
+          "tree_id": "72e8bd3850baa92850259d67c1f0d7406d35034b",
+          "url": "https://github.com/A2C-SMCP/tfrobot-client/commit/99b2b61e6c08a2e0085fd56c9150c0a9ec679abb"
+        },
+        "date": 1796904742602,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "log_write_single",
+            "value": 105929,
+            "range": "± 34368",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/10",
+            "value": 19651,
+            "range": "± 1467",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/100",
+            "value": 95214,
+            "range": "± 1864",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/1000",
+            "value": 415362,
+            "range": "± 18830",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_keyword_filter",
+            "value": 2752251,
+            "range": "± 148443",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_level_filter",
+            "value": 524409,
+            "range": "± 25760",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_cleanup_10k",
+            "value": 9135392,
+            "range": "± 2450912",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/load_50_configs",
+            "value": 242877,
+            "range": "± 4568",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/save_50_configs",
+            "value": 465966,
+            "range": "± 52828",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/add_config",
+            "value": 682047,
+            "range": "± 37407",
             "unit": "ns/iter"
           }
         ]
