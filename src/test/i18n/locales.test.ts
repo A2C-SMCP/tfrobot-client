@@ -23,12 +23,14 @@ function entries(catalog: Catalog, prefix = ''): [string, string][] {
 }
 
 describe('interface languages', () => {
-  it('resolves valid manual choices first, then the first supported system locale, then English', () => {
-    expect(resolveLanguage('en', ['fr-CA'])).toBe('en');
+  it('resolves valid manual choices first, then the first supported system locale, then the package default and English', () => {
+    expect(resolveLanguage('en', ['fr-CA'], 'zh')).toBe('en');
     expect(resolveLanguage('zh_CN', ['fr-CA'])).toBe('zh');
-    expect(resolveLanguage('system', ['de-DE', 'fr-CA', 'en-US'])).toBe('fr');
+    expect(resolveLanguage('system', ['de-DE', 'fr-CA', 'en-US'], 'en')).toBe('fr');
     expect(resolveLanguage('fr-!', ['es-MX', 'zh-Hant-TW'])).toBe('zh');
-    expect(resolveLanguage(null, ['ja-JP'])).toBe('en');
+    expect(resolveLanguage(null, ['ja-JP'], 'fr-FR')).toBe('fr');
+    expect(resolveLanguage(null, ['ja-JP'], 'invalid!')).toBe('en');
+    expect(resolveLanguage(null, ['ja-JP'], '')).toBe('en');
   });
 
   it('matches supported language tags on WebViews without Intl.Locale', () => {

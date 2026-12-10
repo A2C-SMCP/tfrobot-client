@@ -18,8 +18,15 @@ export function supportedLanguage(tag: unknown): UiLanguage | undefined {
   return undefined;
 }
 
-export function resolveLanguage(preference: unknown, systemLanguages: readonly string[]): UiLanguage {
-  return supportedLanguage(preference) ?? systemLanguages.map(supportedLanguage).find((language) => language !== undefined) ?? 'en';
+export function resolveLanguage(
+  preference: unknown,
+  systemLanguages: readonly string[],
+  packageLanguage: unknown = import.meta.env.VITE_TFROBOT_DEFAULT_LANGUAGE,
+): UiLanguage {
+  return supportedLanguage(preference)
+    ?? systemLanguages.map(supportedLanguage).find((language) => language !== undefined)
+    ?? supportedLanguage(packageLanguage)
+    ?? 'en';
 }
 
 void i18n.use(initReactI18next).init({
