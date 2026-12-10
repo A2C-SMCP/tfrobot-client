@@ -91,8 +91,13 @@ pub(crate) async fn fixture(status: u16, hold_upload: bool) -> Fixture {
                                 return Ok::<_, std::convert::Infallible>(Response::builder().header("Content-Type", "application/json")
                                     .body(Full::new(Bytes::from(json!({"access_token":token,"token_type":"Bearer","expires_in":300,"scope":scope}).to_string())).boxed()).unwrap());
                             }
-                            if path.starts_with("/proxy/resource/s3?") {
-                                assert!(headers[COOKIE].to_str().unwrap().contains("tfUserToken=resource-token"));
+                            if path.starts_with("/c/tfrobot/rid-42/api/resource/s3?") {
+                                if headers.get(COOKIE).and_then(|value| value.to_str().ok())
+                                    != Some("tfInstanceNamespace=tenant-acme; tfInstanceRobotId=rid-42; tfInstanceUserToken=resource-token")
+                                {
+                                    return Ok(Response::builder().status(401)
+                                        .body(Full::new(Bytes::from_static(b"AUTH_REQUIRED")).boxed()).unwrap());
+                                }
                                 let uri = Url::parse(&format!("http://test{path}")).unwrap().query_pairs()
                                     .find(|(key, _)| key == "s3uri").unwrap().1.into_owned();
                                 let range = headers.get("range").and_then(|h| h.to_str().ok()).map(str::to_owned);
@@ -217,6 +222,7 @@ pub(crate) async fn fixture(status: u16, hold_upload: bool) -> Fixture {
         Url::parse(&base).unwrap(),
         manager.snapshot().await.context_key.unwrap(),
     );
+    target.resource_base_url.set_path("/c/tfrobot/rid-42/api/");
     target.robot_account_id = "turingfocus:robot-42".into();
     target.manager_generation = manager.capture_authenticated_generation().await.unwrap();
     insert_test_lease(&service, "lease", target, 1).await;
