@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '.github/workflows/bench.yml'
       - 'src-tauri/src/services/**'
       - 'src-tauri/benches/**'
 
@@ -47,7 +48,21 @@ jobs:
 
       - name: Run benchmarks
         working-directory: src-tauri
-        run: cargo bench --bench benchmarks -- --output-format bencher | tee output.txt
+        shell: bash
+        run: |
+          # Cached Criterion baselines can be incomplete and corrupt bencher output.
+          CRITERION_HOME="$(mktemp -d "$RUNNER_TEMP/criterion.XXXXXX")"
+          export CRITERION_HOME
+          cargo bench --locked --bench benchmarks -- --output-format bencher | tee output.txt
+
+      - name: Validate benchmark output
+        uses: benchmark-action/github-action-benchmark@v1
+        if: github.event_name == 'pull_request'
+        with:
+          tool: 'cargo'
+          output-file-path: src-tauri/output.txt
+          external-data-json-path: ${{ runner.temp }}/benchmark-validation.json
+          save-data-file: false
 
       - uses: benchmark-action/github-action-benchmark@v1
         if: github.event_name == 'push'
