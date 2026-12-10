@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { setupInvokeMock } from '../fixtures/mock-invoke';
+import { mockResponses, setupInvokeMock } from '../fixtures/mock-invoke';
 
 test.describe('Theme switching', () => {
   test('applies and switches the resolved theme to the application surface', async ({ page }) => {
@@ -26,7 +26,7 @@ test.describe('Global Manager account entry', () => {
     const account = page.locator('.ant-layout-sider button[aria-haspopup="dialog"]');
     await expect(account).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dark', exact: true })).toBeVisible();
-    await expect(page.locator('.ant-layout-header').getByText('中')).toBeVisible();
+    await expect(page.locator('.ant-layout-header').getByRole('button', { name: 'Language' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
     await account.focus();
     await account.press('Enter');
@@ -39,16 +39,54 @@ test.describe('Global Manager account entry', () => {
 });
 
 test.describe('Language switching', () => {
-  test('header has language toggle button', async ({ page }) => {
-    await setupInvokeMock(page);
+  const autoSettings = { ...(mockResponses.get_settings as object), language: 'system' };
+
+  test('starts in the first supported system language without persisting it', async ({ page }) => {
+    await setupInvokeMock(page, { get_settings: autoSettings, get_system_languages: ['de-DE', 'fr-CA', 'en-US'] });
     await page.goto('/');
-    await expect(page.locator('.ant-layout-header').getByText('中')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('menuitem', { name: 'Ordinateur' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Langue' })).toBeVisible();
+    await expect(page.getByText('Connectez-vous à Manager pour discuter avec un robot disponible.')).toBeVisible();
+    await page.locator('.ant-layout-sider button[aria-haspopup="dialog"]').click();
+    await expect(page.getByRole('dialog').getByText('Mot de passe', { exact: true })).toBeVisible();
+    const calls = await page.evaluate(() => (window as unknown as {
+      __TAURI_INVOKES__: { cmd: string }[];
+    }).__TAURI_INVOKES__);
+    expect(calls.some(({ cmd }) => cmd === 'set_language_preference')).toBe(false);
+    await page.keyboard.press('Escape');
+    await page.getByRole('menuitem', { name: /Ordinateur/ }).click();
+    await page.getByRole('button', { name: 'Computer A', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Exécution MCP' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
-  test('clicking language toggle switches to Chinese', async ({ page }) => {
-    await setupInvokeMock(page);
+  test('shares the preference across both controls and restores it after reload', async ({ page }) => {
+    await setupInvokeMock(page, { get_settings: autoSettings, get_system_languages: ['de-DE'] });
     await page.goto('/');
-    await page.locator('.ant-layout-header').getByText('中').click();
-    await expect(page.locator('.ant-layout-header').getByText('EN')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.getByRole('button', { name: 'Language' }).click();
+    await page.getByRole('menuitem', { name: 'Français' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await page.getByRole('menuitem', { name: /Paramètres/ }).click();
+    await page.getByRole('tab', { name: 'Apparence' }).click();
+    const select = page.getByRole('combobox', { name: 'Langue' });
+    await expect(page.getByText('Français', { exact: true })).toBeVisible();
+    await select.press('ArrowDown');
+    await page.getByRole('option', { name: 'Suivre le système' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  });
+
+  test('retains the old language and reports a failed save', async ({ page }) => {
+    await setupInvokeMock(page, { rejectLanguageSave: true });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Language' }).click();
+    await page.getByRole('menuitem', { name: 'Français' }).click();
+    await expect(page.getByText('Could not save the language preference. Please try again.')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });

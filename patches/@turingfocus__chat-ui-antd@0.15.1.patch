@@ -1,0 +1,584 @@
+diff --git a/dist/ask-user-interaction.js b/dist/ask-user-interaction.js
+index 3dfb6e6b890061657878c318de706f044598c0f0..4e669f9e667aac860323afd0d9dde895ba0e5488 100644
+--- a/dist/ask-user-interaction.js
++++ b/dist/ask-user-interaction.js
+@@ -1,3 +1,4 @@
++import { formatChatUiStatus, useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { Button, Card, Checkbox, Form, Input, Radio, Space, Typography, } from "antd";
+ import { Fragment, useCallback, useState } from "react";
+@@ -91,6 +92,7 @@ export const AskUserInteractionCard = ({ answerDisabled, draft, onDraftChange, l
+                                 }, type: "link", children: labels.askUserChatAboutThis }))] }, question.id))), _jsxs(Space, { wrap: true, children: [_jsx(Button, { disabled: answerDisabled, htmlType: "submit", loading: submitting, type: "primary", children: submitting ? labels.askUserSubmitting : labels.askUserSubmit }), _jsx(Button, { disabled: answerDisabled || submitting, onClick: () => answer("cancel"), children: labels.askUserCancel })] })] })] }));
+ };
+ export const AskUserInteractionResultView = ({ result, }) => {
++    const copy = useChatUiCopy();
+     const questionLimit = 12;
+     const textLimit = 800;
+     const answerValueLimit = 50;
+@@ -117,6 +119,6 @@ export const AskUserInteractionResultView = ({ result, }) => {
+         return (_jsxs("div", { children: [_jsx(Typography.Text, { children: truncate(question.prompt) }), answerText === undefined ? null : (_jsx(Typography.Paragraph, { style: { margin: 0 }, type: "secondary", children: answerText }))] }, question.id));
+     });
+     const error = result.error === undefined ? undefined : truncate(result.error);
+-    return (_jsxs(Space, { direction: "vertical", size: "small", children: [_jsxs(Typography.Text, { strong: true, children: ["Ask User \u00B7 ", result.status] }), renderedQuestions, error === undefined ? null : (_jsx(Typography.Text, { type: "danger", children: error })), truncated ? (_jsx(Typography.Text, { type: "secondary", children: "Ask User history truncated" })) : null] }));
++    return (_jsxs(Space, { direction: "vertical", size: "small", children: [_jsxs(Typography.Text, { strong: true, children: [copy("askUser", "Ask user") + " · ", formatChatUiStatus(copy, result.status)] }), renderedQuestions, error === undefined ? null : (_jsx(Typography.Text, { type: "danger", children: error })), truncated ? (_jsx(Typography.Text, { type: "secondary", children: copy("askUserHistoryTruncated", "Ask User history truncated") })) : null] }));
+ };
+ //# sourceMappingURL=ask-user-interaction.js.map
+\ No newline at end of file
+diff --git a/dist/chat-composer.js b/dist/chat-composer.js
+index 370e0697c4e5d1d1af30c8d1281b5a0f23ba62d1..e25ef397a9de22ff1bcc2086a30dde4079b83679 100644
+--- a/dist/chat-composer.js
++++ b/dist/chat-composer.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { ConversationFailureContext } from "./conversation-failure-card.js";
+ import { safeDiagnosticError, } from "@turingfocus/chat-protocol";
+@@ -13,6 +14,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+     useEffect(() => setReferencePickerOpen(false), [resetKey, documentSource, documentScope]);
+     const { token } = theme.useToken();
+     const labels = resolveChatUiLabels(labelOverrides);
++    const copy = useChatUiCopy();
+     const shortcutHintId = useId();
+     const shortcutHint = sendShortcut === "enter"
+         ? (labels.composerEnterHint ??
+@@ -167,7 +169,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+         catch {
+             const failure = {
+                 code: "unknown",
+-                message: "Upload failed",
++                message: copy("uploadFailed", "Upload failed"),
+                 retryable: false,
+                 diagnostic: { operation: "uploadAttachment" },
+             };
+@@ -354,7 +356,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+                             maxWidth: "100%",
+                         }, children: [documentSource !== undefined &&
+                                 controlledDraft !== undefined &&
+-                                onDraftChange !== undefined && (_jsx(Button, { disabled: disabled || textInputDisabled, onClick: () => setReferencePickerOpen(true), children: "References" })), attachmentUploader === undefined ? null : (_jsx(Button, { disabled: disabled ||
++                                onDraftChange !== undefined && (_jsx(Button, { disabled: disabled || textInputDisabled, onClick: () => setReferencePickerOpen(true), children: copy("references", "References") })), attachmentUploader === undefined ? null : (_jsx(Button, { disabled: disabled ||
+                                     attachments.length + uploading.length >= maxAttachments, onClick: () => fileInput.current?.click(), children: labels.attach })), attachmentUploader === undefined ? null : (_jsx("input", { hidden: true, multiple: true, onChange: selectFiles, ref: fileInput, type: "file" })), interruptAction === undefined ? null : (_jsx(Button, { danger: true, disabled: interruptAction.disabled === true, loading: interrupting, onClick: () => {
+                                     void interrupt();
+                                 }, children: interrupting
+diff --git a/dist/chat-run-status.js b/dist/chat-run-status.js
+index f28c92d0c4165c82f6879138d71d20a21af9e621..573fcbb99c5847fb4a30b6e5773953137cc03915 100644
+--- a/dist/chat-run-status.js
++++ b/dist/chat-run-status.js
+@@ -1,3 +1,4 @@
++import { formatChatUiStatus, useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { Button, Tag, Typography, theme } from "antd";
+ import { useEffect, useRef, useState } from "react";
+@@ -6,6 +7,7 @@ import { errorSummary } from "./chat-diagnostics.js";
+ import { resolveChatUiLabels } from "./labels.js";
+ import { chatErrorNoticeKey, DismissibleChatAlert, } from "./dismissible-chat-alert.js";
+ export const ChatRunStatus = ({ canInterrupt, className, labels: labelOverrides, onInterrupt, run, showInterruptButton = true, showError = true, style, }) => {
++    const copy = useChatUiCopy();
+     const { token } = theme.useToken();
+     const labels = resolveChatUiLabels(labelOverrides);
+     const [interrupting, setInterrupting] = useState(false);
+@@ -51,7 +53,7 @@ export const ChatRunStatus = ({ canInterrupt, className, labels: labelOverrides,
+                     display: "flex",
+                     gap: token.marginXS,
+                     justifyContent: "space-between",
+-                }, children: [_jsxs(Typography.Text, { children: [labels.runStatusLabel, ": ", _jsx(Tag, { color: statusColor, children: run.status })] }), showInterruptButton && run.status === "running" ? (_jsx(Button, { danger: true, disabled: !interruptAvailable, loading: interrupting, onClick: () => {
++                }, children: [_jsxs(Typography.Text, { children: [labels.runStatusLabel, ": ", _jsx(Tag, { color: statusColor, children: formatChatUiStatus(copy, run.status) })] }), showInterruptButton && run.status === "running" ? (_jsx(Button, { danger: true, disabled: !interruptAvailable, loading: interrupting, onClick: () => {
+                             void interrupt();
+                         }, size: "small", children: interrupting
+                             ? labels.interrupting
+diff --git a/dist/code-content.js b/dist/code-content.js
+index 857edad5a0b83333001c04b1a8908080230f4cb8..d7f858542aa7546f4344eea925db1b40ebda5c20 100644
+--- a/dist/code-content.js
++++ b/dist/code-content.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { Component, createRef, useEffect, useMemo, useState, } from "react";
+ import { theme } from "antd";
+@@ -53,7 +54,9 @@ class CodeText extends Component {
+         return this.props.html === undefined ? (_jsx("code", { ref: this.element, children: this.props.text })) : (_jsx("code", { ref: this.element, dangerouslySetInnerHTML: { __html: this.props.html } }));
+     }
+ }
+-export function ChatCodeContent({ code, language, title = "Code", }) {
++export function ChatCodeContent({ code, language, title: providedTitle, }) {
++    const copy = useChatUiCopy();
++    const title = providedTitle ?? copy("code", "Code");
+     const { token } = theme.useToken();
+     const [wrap, setWrap] = useState(false);
+     const [expanded, setExpanded] = useState(false);
+@@ -84,12 +87,12 @@ export function ChatCodeContent({ code, language, title = "Code", }) {
+             background: token.colorFillQuaternary,
+             color: token.colorText,
+             minWidth: 0,
+-        }, children: [_jsx("style", { children: "[data-chat-code] .hljs-keyword,[data-chat-code] .hljs-literal{color:var(--chat-code-keyword)}[data-chat-code] .hljs-string,[data-chat-code] .hljs-comment{color:var(--chat-code-string)}" }), _jsxs("div", { children: [_jsxs("span", { children: [title, " \u00B7 ", language ?? "text"] }), _jsx("button", { type: "button", "aria-pressed": wrap, onClick: () => setWrap((value) => !value), children: "Wrap lines" }), _jsx("button", { type: "button", onClick: () => {
++        }, children: [_jsx("style", { children: "[data-chat-code] .hljs-keyword,[data-chat-code] .hljs-literal{color:var(--chat-code-keyword)}[data-chat-code] .hljs-string,[data-chat-code] .hljs-comment{color:var(--chat-code-string)}" }), _jsxs("div", { children: [_jsxs("span", { children: [title, " \u00B7 ", language ?? copy("plainText", "text")] }), _jsx("button", { type: "button", "aria-pressed": wrap, onClick: () => setWrap((value) => !value), children: copy("wrapLines", "Wrap lines") }), _jsx("button", { type: "button", onClick: () => {
+                             void Promise.resolve()
+                                 .then(() => navigator.clipboard.writeText(code))
+                                 .then(() => setCopied("success"))
+                                 .catch(() => setCopied("failed"));
+-                        }, children: "Copy code" }), copied !== undefined && (_jsx("span", { role: "status", children: copied === "success" ? "Copied" : "Copy failed" }))] }), _jsxs("div", { style: { display: "flex", overflow: "auto", maxHeight: "32rem" }, children: [_jsx("pre", { "aria-hidden": "true", style: {
++                        }, children: copy("copyCode", "Copy code") }), copied !== undefined && (_jsx("span", { role: "status", children: copied === "success" ? copy("copied", "Copied") : copy("copyFailed", "Copy failed") }))] }), _jsxs("div", { style: { display: "flex", overflow: "auto", maxHeight: "32rem" }, children: [_jsx("pre", { "aria-hidden": "true", style: {
+                             padding: 8,
+                             userSelect: "none",
+                             color: token.colorTextSecondary,
+@@ -104,10 +107,11 @@ export function ChatCodeContent({ code, language, title = "Code", }) {
+                                 "--chat-code-string": token.colorSuccessText,
+                             },
+                         }, children: _jsx(CodeText, { text: visible, html: html }) })] }), code.length > 4_000 && (_jsx("button", { type: "button", "aria-expanded": expanded, onClick: () => setExpanded((value) => !value), children: expanded
+-                    ? "Collapse code"
+-                    : `Show full code (${code.length} characters)` }))] }));
++                    ? copy("collapseCode", "Collapse code")
++                    : copy("fullCode", "Show full code ({{count}} characters)", { count: code.length }) }))] }));
+ }
+ export function ChatCodeDiff({ original, modified, language, }) {
++    const copy = useChatUiCopy();
+     const [diff, setDiff] = useState();
+     useEffect(() => {
+         let active = true;
+@@ -139,6 +143,6 @@ export function ChatCodeDiff({ original, modified, language, }) {
+             active = false;
+         };
+     }, [original, modified]);
+-    return (_jsxs("div", { "aria-label": "Read-only diff", style: { minWidth: 0 }, children: [diff?.original === original && diff.modified === modified ? (_jsx(ChatCodeContent, { code: diff.text, title: "Changes (+ added, - removed)" })) : (_jsx("span", { children: "Diff unavailable or loading; both complete versions are below." })), _jsx(ChatCodeContent, { code: original, language: language, title: "Original" }), _jsx(ChatCodeContent, { code: modified, language: language, title: "Modified" })] }));
++    return (_jsxs("div", { "aria-label": copy("readOnlyDiff", "Read-only diff"), style: { minWidth: 0 }, children: [diff?.original === original && diff.modified === modified ? (_jsx(ChatCodeContent, { code: diff.text, title: copy("changes", "Changes (+ added, - removed)") })) : (_jsx("span", { children: copy("diffUnavailable", "Diff unavailable or loading; both complete versions are below.") })), _jsx(ChatCodeContent, { code: original, language: language, title: copy("original", "Original") }), _jsx(ChatCodeContent, { code: modified, language: language, title: copy("modified", "Modified") })] }));
+ }
+ //# sourceMappingURL=code-content.js.map
+\ No newline at end of file
+diff --git a/dist/event-renderers.js b/dist/event-renderers.js
+index bc25dc4406fe756a16caaf2e81de4ae23ccc7ff6..944b34d63f094b09ea3f843b660158374b96b59f 100644
+--- a/dist/event-renderers.js
++++ b/dist/event-renderers.js
+@@ -1,3 +1,4 @@
++import { defaultChatUiCopy, formatChatUiStatus, useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+ import { Alert, Button, Card, Space, Spin, Tabs, Tag, Typography, theme, } from "antd";
+ import { useId, useRef, useState } from "react";
+@@ -13,6 +14,7 @@ import { useCommitEffect } from "./use-commit-effect.js";
+ import { EventTime } from "./message-time.js";
+ export { EventTime } from "./message-time.js";
+ const IntermediateMessage = ({ item, texts, formatTimestamp, labels: overrides, }) => {
++    const copy = useChatUiCopy();
+     const { token } = theme.useToken();
+     const labels = resolveChatUiLabels(overrides);
+     const content = useRef(null);
+@@ -61,7 +63,7 @@ const IntermediateMessage = ({ item, texts, formatTimestamp, labels: overrides,
+           .tf-chat-event-content .tf-chat-intermediate-time { display: none; }
+           .tf-chat-intermediate-line { gap: 6px; }
+         }
+-      ` }), _jsxs("div", { className: "tf-chat-intermediate-line", children: [_jsxs("div", { style: { minWidth: 0 }, children: [isFailedStatus(item.status) ? (_jsx(Alert, { type: "error", message: item.transitions.at(-1)?.error?.message ?? "Event failed" })) : null, _jsx("div", { ref: viewport, id: id, "data-chat-progress-collapsed": collapsed ? "true" : "false", onScroll: (event) => {
++      ` }), _jsxs("div", { className: "tf-chat-intermediate-line", children: [_jsxs("div", { style: { minWidth: 0 }, children: [isFailedStatus(item.status) ? (_jsx(Alert, { type: "error", message: item.transitions.at(-1)?.error?.message ?? copy("eventFailed", "Event failed") })) : null, _jsx("div", { ref: viewport, id: id, "data-chat-progress-collapsed": collapsed ? "true" : "false", onScroll: (event) => {
+                                     if (collapsed && event.currentTarget.scrollTop !== 0) {
+                                         event.currentTarget.scrollTop = 0;
+                                         toggle.current?.focus({ preventScroll: true });
+@@ -103,7 +105,11 @@ export const isEmptyLlmEvent = (item) => {
+         item.status !== "running");
+ };
+ const getEventTitle = (item) => item.kind === "unknown-event" ? item.originalType : item.eventType;
+-export const getEventSummary = (item) => {
++const toolPresentationLabels = new Map([
++    ["browser", "Browser"], ["preview", "Preview"], ["editor", "Editor"],
++    ["shell", "Terminal"], ["download", "Download"],
++]);
++export const getEventSummary = (item, copy = defaultChatUiCopy) => {
+     if (item.kind === "message") {
+         return item.content.kind === "text"
+             ? item.content.text
+@@ -114,14 +120,19 @@ export const getEventSummary = (item) => {
+     if (item.eventCategory === "tool") {
+         const call = latestToolField(item, (transition) => transition.toolCall);
+         const presentation = latestToolField(item, (transition) => transition.toolReturn?.presentation);
+-        if (call !== undefined)
+-            return `${presentation?.kind ?? "Tool"} · ${call.name.split("__").at(-1) ?? call.name}`;
++        if (call !== undefined) {
++            const kind = presentation?.kind;
++            const label = toolPresentationLabels.get(kind);
++            const title = label === undefined ? copy("tool", "Tool") : copy(`toolPresentations.${kind}`, label);
++            return `${title} · ${call.name.split("__").at(-1) ?? call.name}`;
++        }
+     }
+     return (item.summary ??
+         item.transitions.at(-1)?.summary ??
+-        `${item.eventType} (${item.status})`);
++        `${item.eventType} (${formatChatUiStatus(copy, item.status)})`);
+ };
+ const EventCompactRow = ({ failed: failedOverride, formatTimestamp, item, selected = false, status: statusOverride, }) => {
++    const copy = useChatUiCopy();
+     const { token } = theme.useToken();
+     const status = statusOverride ?? (item.kind === "unknown-event" ? "unknown" : item.status);
+     const failed = failedOverride ??
+@@ -139,20 +150,25 @@ const EventCompactRow = ({ failed: failedOverride, formatTimestamp, item, select
+             gap: token.marginXS,
+             minHeight: 42,
+             padding: `${token.paddingXXS}px ${token.paddingSM}px`,
+-        }, children: [_jsx(Typography.Text, { "aria-hidden": "true", style: { color: failed ? token.colorError : token.colorPrimary }, children: "\u25CF" }), _jsx(Typography.Text, { ellipsis: { tooltip: getEventSummary(item) }, style: { flex: 1, minWidth: 0 }, children: getEventSummary(item) }), _jsx(Tag, { bordered: false, color: statusColor(status), children: status }), _jsx(Typography.Text, { style: {
++        }, children: [_jsx(Typography.Text, { "aria-hidden": "true", style: { color: failed ? token.colorError : token.colorPrimary }, children: "\u25CF" }), _jsx(Typography.Text, { ellipsis: { tooltip: getEventSummary(item, copy) }, style: { flex: 1, minWidth: 0 }, children: getEventSummary(item, copy) }), _jsx(Tag, { bordered: false, color: statusColor(status), children: formatChatUiStatus(copy, status) }), _jsx(Typography.Text, { style: {
+                     flexShrink: 1,
+                     minWidth: 0,
+                     maxWidth: "40%",
+                     fontSize: token.fontSizeSM,
+                 }, type: "secondary", children: _jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp }) })] }));
+ };
+-const TransitionContent = ({ transition, }) => (_jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [transition.error === undefined ? null : (_jsx(Alert, { message: _jsx(ChatMarkdownContent, { children: transition.error.message }), showIcon: true, type: "error" })), _jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: transition.summary ?? `Transition ${transition.status}` }) }), transition.content === undefined ? null : (_jsx(ValueInspector, { value: transition.content }))] }));
+-const transitionTabs = (transitions, formatTimestamp, renderTransition) => (_jsx(Tabs, { defaultActiveKey: transitions[transitions.length - 1].id, items: transitions.map((transition) => ({
++const TransitionContent = ({ transition, }) => {
++    const copy = useChatUiCopy();
++    return (_jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [transition.error === undefined ? null : (_jsx(Alert, { message: _jsx(ChatMarkdownContent, { children: transition.error.message }), showIcon: true, type: "error" })), _jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: transition.summary ?? copy("transition", "Transition: {{status}}", { status: formatChatUiStatus(copy, transition.status) }) }) }), transition.content === undefined ? null : (_jsx(ValueInspector, { value: transition.content }))] }));
++};
++const transitionTabs = (transitions, formatTimestamp, renderTransition, copy) => (_jsx(Tabs, { defaultActiveKey: transitions[transitions.length - 1].id, items: transitions.map((transition) => ({
+         children: renderTransition(transition),
+         key: transition.id,
+-        label: `${transition.status} · ${formatTimestamp(transition.occurredAt)}`,
++        label: `${formatChatUiStatus(copy, transition.status)} · ${formatTimestamp(transition.occurredAt)}`,
+     })), size: "small", type: "card" }));
+-const EventDetailHeading = ({ title, item, formatTimestamp, status, failed = false, }) => (_jsxs("div", { style: {
++const EventDetailHeading = ({ title, item, formatTimestamp, status, failed = false, }) => {
++    const copy = useChatUiCopy();
++    return (_jsxs("div", { style: {
+         display: "flex",
+         alignItems: "baseline",
+         gap: 8,
+@@ -164,12 +180,14 @@ const EventDetailHeading = ({ title, item, formatTimestamp, status, failed = fal
+                 flexWrap: "wrap",
+                 minWidth: 0,
+                 maxWidth: "100%",
+-            }, children: [_jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp }), _jsx(Tag, { color: failed ? "error" : statusColor(status), children: status })] })] }));
++            }, children: [_jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp }), _jsx(Tag, { color: failed ? "error" : statusColor(status), children: formatChatUiStatus(copy, status) })] })] }));
++};
+ const AgentEventDetail = ({ formatTimestamp, item, }) => {
++    const copy = useChatUiCopy();
+     const failed = isFailedStatus(item.status);
+     return (_jsx(Card, { "data-chat-event-detail": "", styles: { title: { whiteSpace: "normal" } }, size: "small", title: _jsx(EventDetailHeading, { title: item.eventType, item: item, formatTimestamp: formatTimestamp, status: item.status }), children: _jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [failed ? (_jsx(Alert, { message: item.transitions.at(-1)?.error?.message ??
+                         item.summary ??
+-                        "Event failed", showIcon: true, type: "error" })) : null, item.summary === undefined ? null : (_jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: item.summary }) })), item.transitions.length > 1 ? (transitionTabs(item.transitions, formatTimestamp, (transition) => (_jsx(TransitionContent, { transition: transition })))) : (_jsx(TransitionContent, { transition: item.transitions[0] }))] }) }));
++                        copy("eventFailed", "Event failed"), showIcon: true, type: "error" })) : null, item.summary === undefined ? null : (_jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: item.summary }) })), item.transitions.length > 1 ? (transitionTabs(item.transitions, formatTimestamp, (transition) => (_jsx(TransitionContent, { transition: transition })), copy)) : (_jsx(TransitionContent, { transition: item.transitions[0] }))] }) }));
+ };
+ const latestToolField = (item, select) => {
+     for (let index = item.transitions.length - 1; index >= 0; index -= 1) {
+@@ -180,23 +198,27 @@ const latestToolField = (item, select) => {
+     return undefined;
+ };
+ const ToolTransitionContent = ({ labels, transition, }) => {
++    const copy = useChatUiCopy();
+     const resolvedLabels = resolveChatUiLabels(labels);
+-    return (_jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [transition.error === undefined ? null : (_jsx(Alert, { message: _jsx(ChatMarkdownContent, { children: transition.error.message }), showIcon: true, type: "error" })), transition.summary === undefined ? null : (_jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: transition.summary }) })), transition.toolCall === undefined ? null : (_jsxs(_Fragment, { children: [_jsx(Typography.Text, { strong: true, children: transition.toolCall.name }), transition.toolCall.arguments === undefined ? null : (_jsx(ValueInspector, { value: transition.toolCall.arguments, label: "\u8F93\u5165\u53C2\u6570" }))] })), transition.toolReturn?.presentation === undefined ? null : (_jsx(ToolPresentationView, { presentation: transition.toolReturn.presentation })), transition.toolReturn?.result === undefined ||
+-                transition.toolReturn.presentation !== undefined ? null : (_jsx(ValueInspector, { value: transition.toolReturn.result, label: "\u6267\u884C\u7ED3\u679C" })), transition.toolReturn?.attachments?.map((attachment, index) => (_jsx(ChatResourceView, { resource: attachment.resource, kind: attachment.kind === "image" ? "image" : "file", label: attachment.resource.name ??
+-                    `${attachment.kind} attachment ${index + 1}` }, index))), transition.toolReturn === undefined ||
++    return (_jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [transition.error === undefined ? null : (_jsx(Alert, { message: _jsx(ChatMarkdownContent, { children: transition.error.message }), showIcon: true, type: "error" })), transition.summary === undefined ? null : (_jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: transition.summary }) })), transition.toolCall === undefined ? null : (_jsxs(_Fragment, { children: [_jsx(Typography.Text, { strong: true, children: transition.toolCall.name }), transition.toolCall.arguments === undefined ? null : (_jsx(ValueInspector, { value: transition.toolCall.arguments, label: copy("inputArguments", "Input arguments") }))] })), transition.toolReturn?.presentation === undefined ? null : (_jsx(ToolPresentationView, { presentation: transition.toolReturn.presentation })), transition.toolReturn?.result === undefined ||
++                transition.toolReturn.presentation !== undefined ? null : (_jsx(ValueInspector, { value: transition.toolReturn.result, label: copy("executionResult", "Execution result") })), transition.toolReturn?.attachments?.map((attachment, index) => (_jsx(ChatResourceView, { resource: attachment.resource, kind: attachment.kind === "image" ? "image" : "file", label: attachment.resource.name ??
++                    (attachment.kind === "image"
++                        ? copy("imageAttachment", "Image attachment {{index}}", { index: index + 1 })
++                        : copy("attachment", "Attachment {{index}}", { index: index + 1 })) }, index))), transition.toolReturn === undefined ||
+                 (transition.toolReturn.success === undefined &&
+                     transition.toolReturn.done === undefined) ? null : (_jsx(Typography.Text, { type: "secondary", children: [
+                     transition.toolReturn.success === undefined
+                         ? undefined
+-                        : `success: ${String(transition.toolReturn.success)}`,
++                        : copy("toolOutcome", "Result: {{status}}", { status: formatChatUiStatus(copy, transition.toolReturn.success ? "success" : "failed") }),
+                     transition.toolReturn.done === undefined
+                         ? undefined
+-                        : `done: ${String(transition.toolReturn.done)}`,
++                        : copy("toolFinished", "Finished: {{value}}", { value: transition.toolReturn.done ? copy("yes", "Yes") : copy("no", "No") }),
+                 ]
+                     .filter((value) => value !== undefined)
+                     .join(" · ") })), transition.interaction === undefined ? null : (_jsx(AskUserInteractionResultView, { result: transition.interaction })), transition.interactionHistory === undefined ? null : (_jsx(InteractionHistoryView, { history: transition.interactionHistory, labels: resolvedLabels }))] }));
+ };
+ const ToolEventDetail = ({ formatTimestamp, item, labels, }) => {
++    const copy = useChatUiCopy();
+     const latestCall = latestToolField(item, (transition) => transition.toolCall);
+     const latestReturn = latestToolField(item, (transition) => transition.toolReturn);
+     const latestInteraction = latestToolField(item, (transition) => transition.interaction);
+@@ -209,7 +231,7 @@ const ToolEventDetail = ({ formatTimestamp, item, labels, }) => {
+     return (_jsx(Card, { "data-chat-event-detail": "", styles: { title: { whiteSpace: "normal" } }, size: "small", title: _jsx(EventDetailHeading, { title: latestCall?.name ?? item.eventType, item: item, formatTimestamp: formatTimestamp, status: displayStatus, failed: failed }), children: _jsxs(Space, { direction: "vertical", size: "small", style: { width: "100%" }, children: [failed ? (_jsx(Alert, { message: latestInteraction?.error ??
+                         item.transitions.at(-1)?.error?.message ??
+                         item.summary ??
+-                        "Tool failed", showIcon: true, type: "error" })) : null, item.transitions.length > 1 ? (transitionTabs(item.transitions, formatTimestamp, (transition) => (_jsx(ToolTransitionContent, { labels: labels, transition: transition })))) : (_jsx(ToolTransitionContent, { labels: labels, transition: item.transitions[0] }))] }) }));
++                        copy("toolFailed", "Tool failed"), showIcon: true, type: "error" })) : null, item.transitions.length > 1 ? (transitionTabs(item.transitions, formatTimestamp, (transition) => (_jsx(ToolTransitionContent, { labels: labels, transition: transition })), copy)) : (_jsx(ToolTransitionContent, { labels: labels, transition: item.transitions[0] }))] }) }));
+ };
+ export const AgentEventRenderer = ({ labels, displayMode = "detail", formatTimestamp, item, selected, }) => {
+     if (item.kind !== "agent-event")
+@@ -246,11 +268,12 @@ export const ToolEventRenderer = ({ displayMode = "detail", formatTimestamp, ite
+     return (_jsx(ToolEventDetail, { formatTimestamp: formatTimestamp, item: item, labels: labels }));
+ };
+ export const UnknownEventRenderer = ({ displayMode = "detail", formatTimestamp, item, selected, }) => {
++    const copy = useChatUiCopy();
+     if (item.kind !== "unknown-event")
+         return null;
+     if (displayMode === "timeline") {
+         return (_jsx(EventCompactRow, { formatTimestamp: formatTimestamp, item: item, selected: selected }));
+     }
+-    return (_jsx(Alert, { "data-chat-event-detail": "", description: _jsxs(_Fragment, { children: [_jsx(Typography.Paragraph, { style: { marginBottom: 4, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: item.summary }) }), _jsx(Typography.Text, { type: "secondary", children: formatTimestamp(item.createdAt) })] }), message: `Unknown event: ${getEventTitle(item)}`, showIcon: true, type: "warning" }));
++    return (_jsx(Alert, { "data-chat-event-detail": "", description: _jsxs(_Fragment, { children: [_jsx(Typography.Paragraph, { style: { marginBottom: 4, whiteSpace: "pre-wrap" }, children: _jsx(ChatMarkdownContent, { children: item.summary }) }), _jsx(Typography.Text, { type: "secondary", children: formatTimestamp(item.createdAt) })] }), message: copy("unknownEvent", "Unknown event: {{type}}", { type: getEventTitle(item) }), showIcon: true, type: "warning" }));
+ };
+ //# sourceMappingURL=event-renderers.js.map
+\ No newline at end of file
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index f4e11b7410fecefb644842b5c5ae7ffcf3cf09bd..949bb486f7449fa32825084134c8dc6813d24f40 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,3 +1,4 @@
++export { ChatUiCopyProvider } from "./ui-copy.js";
+ export { ChatComposer, type ChatComposerInterruptAction, type ChatComposerProps, type ChatComposerSendShortcut, } from "./chat-composer.js";
+ export { ChatEventDetail, ChatEventDetailEmpty, isChatEventItem, type ChatEventDetailMode, type ChatEventDetailProps, type ChatEventItem, type ResolvedChatEventDetailMode, } from "./chat-event-detail.js";
+ export { AskUserInteractionCard, AskUserInteractionResultView, type AskUserChatAboutThisRequest, type AskUserInteractionCardProps, type AskUserInteractionResultViewProps, } from "./ask-user-interaction.js";
+diff --git a/dist/index.js b/dist/index.js
+index 905600e1f25d169b46e3d702c14c983be7067ccb..48a995bc5d95d92cef9c60b947cf6f810d0415aa 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,3 +1,4 @@
++export { ChatUiCopyProvider } from "./ui-copy.js";
+ export { ChatComposer, } from "./chat-composer.js";
+ export { ChatEventDetail, ChatEventDetailEmpty, isChatEventItem, } from "./chat-event-detail.js";
+ export { AskUserInteractionCard, AskUserInteractionResultView, } from "./ask-user-interaction.js";
+diff --git a/dist/reference-picker.js b/dist/reference-picker.js
+index e610f5f71ee95647cd352a4e6edef19b2e519a2b..3bea9a0af085975eafde2189e4a367fc8007f7ec 100644
+--- a/dist/reference-picker.js
++++ b/dist/reference-picker.js
+@@ -1,7 +1,9 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { useEffect, useRef, useState } from "react";
+ import { createResourceCancellationSignal, useChatDocumentSource, } from "@turingfocus/chat-react";
+ export function ChatReferencePicker({ conversationId, onSelect, onClose, }) {
++    const copy = useChatUiCopy();
+     const { source, scope } = useChatDocumentSource();
+     const [query, setQuery] = useState("");
+     const [result, setResult] = useState();
+@@ -57,8 +59,8 @@ export function ChatReferencePicker({ conversationId, onSelect, onClose, }) {
+         result.conversationId === conversationId
+         ? result.items
+         : [];
+-    return (_jsxs("section", { "aria-label": "Document references", children: [_jsxs("label", { children: ["Search documents", " ", _jsx("input", { value: query, onChange: (event) => setQuery(event.currentTarget.value) })] }), _jsx("button", { type: "button", disabled: busy || source === undefined, onClick: () => {
++    return (_jsxs("section", { "aria-label": copy("documentReferences", "Document references"), children: [_jsxs("label", { children: [copy("searchDocuments", "Search documents"), " ", _jsx("input", { value: query, onChange: (event) => setQuery(event.currentTarget.value) })] }), _jsx("button", { type: "button", disabled: busy || source === undefined, onClick: () => {
+                     void search();
+-                }, children: "Load references" }), _jsx("button", { type: "button", onClick: onClose, children: "Cancel references" }), failed && _jsx("span", { role: "alert", children: "Document source failed. Try again." }), _jsx("ul", { children: items.map((item, index) => (_jsx("li", { children: _jsx("button", { type: "button", onClick: () => onSelect(item), children: item.title }) }, `${item.id}:${index}`))) }), result !== undefined && items.length === 0 && !busy && (_jsx("span", { children: "No references available" }))] }));
++                }, children: copy("loadReferences", "Load references") }), _jsx("button", { type: "button", onClick: onClose, children: copy("cancelReferences", "Cancel references") }), failed && _jsx("span", { role: "alert", children: copy("referenceSourceFailed", "Document source failed. Try again.") }), _jsx("ul", { children: items.map((item, index) => (_jsx("li", { children: _jsx("button", { type: "button", onClick: () => onSelect(item), children: item.title }) }, `${item.id}:${index}`))) }), result !== undefined && items.length === 0 && !busy && (_jsx("span", { children: copy("noReferences", "No references available") }))] }));
+ }
+ //# sourceMappingURL=reference-picker.js.map
+\ No newline at end of file
+diff --git a/dist/renderer-registry.js b/dist/renderer-registry.js
+index 293d1410b933c10d46f8afbd76fc41a54a3656d6..a0c935a5f50f9750679f2e01c3761321b40ff85d 100644
+--- a/dist/renderer-registry.js
++++ b/dist/renderer-registry.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+ import { ConversationFailureCard } from "./conversation-failure-card.js";
+ import { Alert, Skeleton, Typography, theme } from "antd";
+@@ -13,6 +14,7 @@ export const formatChatTimestampUtc = (timestamp) => {
+     return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+ };
+ const MessageContentPartView = ({ content, }) => {
++    const copy = useChatUiCopy();
+     if (content.kind === "text") {
+         return _jsx(ChatMarkdownContent, { children: content.text });
+     }
+@@ -23,11 +25,18 @@ const MessageContentPartView = ({ content, }) => {
+         return (_jsx(ChatResourceView, { resource: content.resource, kind: content.kind === "media" ? content.mediaType : "file", label: content.summary }));
+     }
+     if (content.kind === "contact")
+-        return (_jsxs("div", { "aria-label": "Contact card", children: [content.avatar === undefined ? null : (_jsx(ChatResourceView, { resource: content.avatar, kind: "image", label: content.displayName ?? content.summary })), _jsx(Typography.Text, { children: content.displayName ?? content.summary })] }));
++        return (_jsxs("div", { "aria-label": copy("contactCard", "Contact card"), children: [content.avatar === undefined ? null : (_jsx(ChatResourceView, { resource: content.avatar, kind: "image", label: content.displayName ?? content.summary })), _jsx(Typography.Text, { children: content.displayName ?? content.summary })] }));
+     return (_jsx(Typography.Paragraph, { style: { margin: 0, whiteSpace: "pre-wrap" }, children: content.summary }));
+ };
+ export const ChatMessageContent = ({ message }) => message.content.kind === "multipart" ? (_jsx("div", { style: { display: "grid", gap: 8 }, children: message.content.parts.map((part, index) => (_jsx(MessageContentPartView, { content: part }, `${part.kind}:${index}`))) })) : (_jsx(MessageContentPartView, { content: message.content }));
++const messageRoles = new Map([
++    ["assistant", "Assistant"], ["system", "System"], ["tool", "Tool"],
++    ["unknown", "Unknown"], ["user", "User"],
++]);
++const messageAuthor = (copy, item) =>
++    item.author?.displayName ?? copy(`messageRoles.${item.role}`, messageRoles.get(item.role) ?? item.role);
+ const MessageRenderer = ({ formatTimestamp, item }) => {
++    const copy = useChatUiCopy();
+     if (item.kind !== "message")
+         return null;
+     const { token } = theme.useToken();
+@@ -36,7 +45,7 @@ const MessageRenderer = ({ formatTimestamp, item }) => {
+     return (_jsx("div", { style: {
+             display: "flex",
+             justifyContent: isUser ? "flex-end" : "flex-start",
+-        }, children: _jsx("div", { "data-chat-message-role": item.role, role: "group", "aria-label": item.author?.displayName ?? item.role, style: {
++        }, children: _jsx("div", { "data-chat-message-role": item.role, role: "group", "aria-label": messageAuthor(copy, item), style: {
+                 background: isUser ? token.colorPrimaryBg : token.colorFillQuaternary,
+                 borderRadius: token.borderRadiusLG,
+                 maxWidth: isAssistant ? "100%" : "min(48rem, 85%)",
+@@ -50,7 +59,7 @@ const MessageRenderer = ({ formatTimestamp, item }) => {
+                     gap: token.marginSM,
+                     alignItems: "start",
+                 }, children: [_jsxs("div", { style: { minWidth: 0 }, children: [item.author?.displayName !== undefined ||
+-                                (!isUser && !isAssistant) ? (_jsx(Typography.Text, { type: "secondary", style: { display: "block", fontSize: token.fontSizeSM }, children: item.author?.displayName ?? item.role })) : null, _jsx(ChatMessageContent, { message: item })] }), _jsx("span", { style: { maxWidth: "10rem" }, children: _jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp }) })] }) }) }));
++                                (!isUser && !isAssistant) ? (_jsx(Typography.Text, { type: "secondary", style: { display: "block", fontSize: token.fontSizeSM }, children: messageAuthor(copy, item) })) : null, _jsx(ChatMessageContent, { message: item })] }), _jsx("span", { style: { maxWidth: "10rem" }, children: _jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp }) })] }) }) }));
+ };
+ export const defaultChatRendererRegistry = Object.freeze({
+     "agent-event:conversation.failure": ConversationFailureCard,
+@@ -86,12 +95,13 @@ export const resolveChatRenderer = (registry, item) => {
+     return undefined;
+ };
+ const SafeItemFallback = ({ displayMode, failed, formatTimestamp, item, }) => {
++    const copy = useChatUiCopy();
+     const title = item.kind === "message"
+-        ? `Message from ${item.role}`
++        ? copy("messageFrom", "Message from {{role}}", { role: messageAuthor(copy, item) })
+         : item.kind === "agent-event"
+             ? item.eventType
+             : item.originalType;
+-    return (_jsx(Alert, { description: _jsxs(_Fragment, { children: [_jsx(Typography.Paragraph, { style: { marginBottom: 4, whiteSpace: "pre-wrap" }, children: getEventSummary(item) }), _jsx(Typography.Text, { type: "secondary", children: displayMode === "timeline" && item.kind !== "message" ? (_jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp })) : (formatTimestamp(item.createdAt)) })] }), message: failed ? `Renderer unavailable: ${title}` : title, showIcon: true, type: failed ? "error" : "info" }));
++    return (_jsx(Alert, { description: _jsxs(_Fragment, { children: [_jsx(Typography.Paragraph, { style: { marginBottom: 4, whiteSpace: "pre-wrap" }, children: getEventSummary(item, copy) }), _jsx(Typography.Text, { type: "secondary", children: displayMode === "timeline" && item.kind !== "message" ? (_jsx(EventTime, { timestamp: item.createdAt, formatTimestamp: formatTimestamp })) : (formatTimestamp(item.createdAt)) })] }), message: failed ? copy("rendererUnavailable", "Renderer unavailable: {{title}}", { title }) : title, showIcon: true, type: failed ? "error" : "info" }));
+ };
+ class RendererBoundary extends Component {
+     state = { failed: false };
+diff --git a/dist/shell-content.js b/dist/shell-content.js
+index e58a3c7fc19a3a3b1eac111d4dcffc0049ebf6b7..a00e5257b1db5493455ab4c0498dc8db487dce78 100644
+--- a/dist/shell-content.js
++++ b/dist/shell-content.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsxs as _jsxs, jsx as _jsx } from "react/jsx-runtime";
+ import { useMemo, useState } from "react";
+ import { theme } from "antd";
+@@ -63,6 +64,7 @@ export function decodeTerminalOutput(output) {
+     return parts;
+ }
+ export function ShellContent({ presentation, }) {
++    const copy = useChatUiCopy();
+     const { token } = theme.useToken();
+     const [expanded, setExpanded] = useState(false);
+     const output = expanded
+@@ -79,13 +81,13 @@ export function ShellContent({ presentation, }) {
+         token.colorInfoText,
+         token.colorText,
+     ];
+-    return (_jsxs("section", { "aria-label": "Shell result", style: {
++    return (_jsxs("section", { "aria-label": copy("shellResult", "Shell result"), style: {
+             background: token.colorBgContainer,
+             color: token.colorText,
+             minWidth: 0,
+         }, children: [_jsxs("pre", { style: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" }, children: [[presentation.username, presentation.hostname]
+                         .filter(Boolean)
+-                        .join("@"), " ", presentation.path, "\n", presentation.command] }), _jsx("pre", { "aria-label": "Terminal output", tabIndex: 0, style: {
++                        .join("@"), " ", presentation.path, "\n", presentation.command] }), _jsx("pre", { "aria-label": copy("terminalOutput", "Terminal output"), tabIndex: 0, style: {
+                     overflow: "auto",
+                     maxHeight: "32rem",
+                     whiteSpace: "pre-wrap",
+@@ -97,7 +99,7 @@ export function ShellContent({ presentation, }) {
+                     };
+                     return (_jsx("span", { style: style, children: part.text }, index));
+                 }) }), presentation.output.length > 4_000 && (_jsx("button", { type: "button", "aria-expanded": expanded, onClick: () => setExpanded((value) => !value), children: expanded
+-                    ? "Collapse output"
+-                    : `Show full output (${presentation.output.length} characters)` }))] }));
++                    ? copy("collapseOutput", "Collapse output")
++                    : copy("fullOutput", "Show full output ({{count}} characters)", { count: presentation.output.length }) }))] }));
+ }
+ //# sourceMappingURL=shell-content.js.map
+\ No newline at end of file
+diff --git a/dist/tool-presentation.js b/dist/tool-presentation.js
+index 97b93cf62abe8aae296e57871e977b2fe0ceb1d3..ab8a936b1ac1bf19abba9fffa06b94ea724eb53d 100644
+--- a/dist/tool-presentation.js
++++ b/dist/tool-presentation.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+ import { useResourceLabels } from "./resource-labels.js";
+ import { lazy, Suspense } from "react";
+@@ -13,13 +14,14 @@ const Diff = lazy(() => import("./code-content.js").then((module) => ({
+     default: module.ChatCodeDiff,
+ })));
+ export function ToolPresentationView({ presentation, }) {
++    const copy = useChatUiCopy();
+     const labels = useResourceLabels();
+     if (presentation.kind === "browser")
+-        return (_jsxs("section", { "aria-label": "Browser result", style: { minWidth: 0, overflowWrap: "anywhere" }, children: [presentation.url === undefined ? null : (_jsx(ChatResourceView, { resource: { uri: presentation.url }, label: presentation.url })), presentation.image === undefined ? null : (_jsx(ChatResourceView, { resource: presentation.image, kind: "image", label: labels.screenshot })), presentation.markdown === undefined ? null : (_jsx(ChatMarkdownContent, { children: presentation.markdown }))] }));
++        return (_jsxs("section", { "aria-label": copy("browserResult", "Browser result"), style: { minWidth: 0, overflowWrap: "anywhere" }, children: [presentation.url === undefined ? null : (_jsx(ChatResourceView, { resource: { uri: presentation.url }, label: presentation.url })), presentation.image === undefined ? null : (_jsx(ChatResourceView, { resource: presentation.image, kind: "image", label: labels.screenshot })), presentation.markdown === undefined ? null : (_jsx(ChatMarkdownContent, { children: presentation.markdown }))] }));
+     if (presentation.kind === "preview")
+         return (_jsx(Suspense, { fallback: _jsx("pre", { children: presentation.code.slice(0, 4_000) }), children: _jsx(Code, { code: presentation.code, language: presentation.language }) }));
+     if (presentation.kind === "editor")
+-        return (_jsx(Suspense, { fallback: _jsx("span", { children: "Loading code diff" }), children: _jsx(Diff, { original: presentation.original, modified: presentation.modified, language: presentation.language }) }));
++        return (_jsx(Suspense, { fallback: _jsx("span", { children: copy("loadingDiff", "Loading code diff") }), children: _jsx(Diff, { original: presentation.original, modified: presentation.modified, language: presentation.language }) }));
+     if (presentation.kind === "shell")
+         return (_jsx(Suspense, { fallback: _jsx("pre", { children: presentation.output.slice(0, 4_000) }), children: _jsx(Shell, { presentation: presentation }) }));
+     if (presentation.kind === "download")
+diff --git a/dist/ui-copy.d.ts b/dist/ui-copy.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..853801499c8f4040e302ededa43c5b44fd3a2f7d
+--- /dev/null
++++ b/dist/ui-copy.d.ts
+@@ -0,0 +1,3 @@
++import type { Provider } from "react";
++type ChatUiCopy = (key: string, fallback: string, values?: Record<string, string | number>) => string;
++export declare const ChatUiCopyProvider: Provider<ChatUiCopy>;
+diff --git a/dist/ui-copy.js b/dist/ui-copy.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf28c4d79776959f17ffcd2e7f8004c1d207652c
+--- /dev/null
++++ b/dist/ui-copy.js
+@@ -0,0 +1,14 @@
++import { createContext, useContext } from "react";
++export const defaultChatUiCopy = (_key, fallback, values) => fallback.replace(/{{(\w+)}}/g, (match, name) => String(values?.[name] ?? match));
++const ChatUiCopyContext = createContext(defaultChatUiCopy);
++export const ChatUiCopyProvider = ChatUiCopyContext.Provider;
++export const useChatUiCopy = () => useContext(ChatUiCopyContext);
++const statusLabels = new Map([
++    ["aborted", "Stopped"], ["answered", "Answered"], ["cancelled", "Cancelled"],
++    ["chat-about-this", "Discussed in chat"], ["failed", "Failed"], ["running", "Running"],
++    ["success", "Succeeded"], ["succeeded", "Succeeded"], ["timeout", "Timed out"], ["unknown", "Unknown"],
++]);
++export function formatChatUiStatus(copy, status) {
++    const label = statusLabels.get(status);
++    return label === undefined ? status : copy(`statuses.${status}`, label);
++}
+diff --git a/dist/value-inspector.js b/dist/value-inspector.js
+index aaa17b70a9ddfd63f300839a6b70c84c81060aae..f2120e0b651696065e071b6e4b8d37b84f45e272 100644
+--- a/dist/value-inspector.js
++++ b/dist/value-inspector.js
+@@ -1,3 +1,4 @@
++import { useChatUiCopy } from "./ui-copy.js";
+ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+ import { useEffect, useMemo, useState } from "react";
+ import { Button, Tooltip, theme } from "antd";
+@@ -12,7 +13,9 @@ export function serializeInspectionValue(value) {
+         return "[Value could not be serialized]";
+     }
+ }
+-export function ValueInspector({ value, markdown = false, label = "执行结果", }) {
++export function ValueInspector({ value, markdown = false, label: providedLabel, }) {
++    const copy = useChatUiCopy();
++    const label = providedLabel ?? copy("executionResult", "Execution result");
+     const { token } = theme.useToken();
+     const text = useMemo(() => serializeInspectionValue(value), [value]);
+     const [limit, setLimit] = useState(4_000);
+@@ -47,7 +50,7 @@ export function ValueInspector({ value, markdown = false, label = "执行结果"
+         const timer = setTimeout(() => setCopyStatus(undefined), 2000);
+         return () => clearTimeout(timer);
+     }, [copyStatus]);
+-    return (_jsxs("section", { "aria-label": "Result inspector", style: {
++    return (_jsxs("section", { "aria-label": copy("resultInspector", "Result inspector"), style: {
+             minWidth: 0,
+             width: "100%",
+             overflowWrap: "anywhere",
+@@ -61,7 +64,7 @@ export function ValueInspector({ value, markdown = false, label = "执行结果"
+                     padding: "6px 12px",
+                     background: token.colorFillQuaternary,
+                     borderBottom: `1px solid ${token.colorBorderSecondary}`,
+-                }, children: [_jsx("strong", { style: { fontSize: 12, color: token.colorTextSecondary }, children: label }), _jsx(Tooltip, { title: copyStatus === "Copied" ? "已复制" : `复制${label}`, children: _jsx(Button, { type: "text", size: "small", "aria-label": `复制${label}`, onClick: () => {
++                }, children: [_jsx("strong", { style: { fontSize: 12, color: token.colorTextSecondary }, children: label }), _jsx(Tooltip, { title: copyStatus === "Copied" ? copy("copied", "Copied") : copy("copyValue", "Copy {{label}}", { label }), children: _jsx(Button, { type: "text", size: "small", "aria-label": copy("copyValue", "Copy {{label}}", { label }), onClick: () => {
+                                 void Promise.resolve()
+                                     .then(() => navigator.clipboard.writeText(text))
+                                     .then(() => setCopyStatus("Copied"))
+@@ -70,16 +73,16 @@ export function ValueInspector({ value, markdown = false, label = "执行结果"
+                                             cursor: "pointer",
+                                             color: token.colorTextSecondary,
+                                             fontSize: 12,
+-                                        }, children: "\u67E5\u770B\u539F\u6587" }), _jsx("pre", { style: { whiteSpace: "pre-wrap" }, children: visible })] })] })) : structured !== undefined && text.length <= limit ? (_jsxs(_Fragment, { children: [_jsx(InspectionTree, { value: structured }), _jsxs("details", { style: { marginTop: 12 }, children: [_jsx("summary", { style: {
++                                        }, children: copy("viewOriginal", "View original") }), _jsx("pre", { style: { whiteSpace: "pre-wrap" }, children: visible })] })] })) : structured !== undefined && text.length <= limit ? (_jsxs(_Fragment, { children: [_jsx(InspectionTree, { value: structured }), _jsxs("details", { style: { marginTop: 12 }, children: [_jsx("summary", { style: {
+                                             cursor: "pointer",
+                                             color: token.colorTextSecondary,
+                                             fontSize: 12,
+-                                        }, children: "\u67E5\u770B\u539F\u6587" }), _jsx("pre", { style: { whiteSpace: "pre-wrap", marginBottom: 0 }, children: visible })] })] })) : (_jsx("pre", { style: {
++                                        }, children: copy("viewOriginal", "View original") }), _jsx("pre", { style: { whiteSpace: "pre-wrap", marginBottom: 0 }, children: visible })] })] })) : (_jsx("pre", { style: {
+                             margin: 0,
+                             whiteSpace: "pre-wrap",
+                             maxHeight: "32rem",
+                             overflow: "auto",
+-                        }, children: visible })), text.length > limit && (_jsxs(_Fragment, { children: [_jsxs("span", { role: "status", children: ["Showing ", limit, " of ", text.length, " received characters. [Result truncated]"] }), _jsx("button", { type: "button", onClick: () => setLimit((current) => current + 64_000), children: "Show more result" })] })), limit > 4_000 && (_jsx("button", { type: "button", onClick: () => setLimit(4_000), children: "Collapse result" })), copyStatus !== undefined && _jsx("span", { role: "status", children: copyStatus })] })] }));
++                        }, children: visible })), text.length > limit && (_jsxs(_Fragment, { children: [_jsxs("span", { role: "status", children: copy("resultTruncated", "Showing {{shown}} of {{total}} characters. Result truncated.", { shown: limit, total: text.length }) }), _jsx("button", { type: "button", onClick: () => setLimit((current) => current + 64_000), children: copy("moreResult", "Show more result") })] })), limit > 4_000 && (_jsx("button", { type: "button", onClick: () => setLimit(4_000), children: copy("collapseResult", "Collapse result") })), copyStatus !== undefined && _jsx("span", { role: "status", children: copyStatus === "Copied" ? copy("copied", "Copied") : copy("copyFailed", "Copy failed") })] })] }));
+ }
+ const InspectionTree = ({ value, depth = 0, }) => {
+     const { token } = theme.useToken();

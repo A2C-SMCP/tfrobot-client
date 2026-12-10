@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { Chat } from '@/components/Chat';
 import { managerContextScope, useManagerStore } from '@/stores/managerStore';
 import i18n from '@/i18n';
-import { fireEvent, render, screen, waitFor } from '../helpers/render';
+import { act, fireEvent, render, screen, waitFor } from '../helpers/render';
 
 it('keeps a real Kit draft on preference failure and disposes clients only on committed platform switches', async () => {
   await i18n.changeLanguage('en');
@@ -73,6 +73,13 @@ it('keeps a real Kit draft on preference failure and disposes clients only on co
   try {
     await screen.findByText('History 42');
     fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Keep my platform A draft' } });
+    await act(() => i18n.changeLanguage('fr'));
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('Keep my platform A draft');
+    expect(screen.getByRole('button', { name: 'Envoyer' })).toBeVisible();
+    expect(screen.getByText('History 42')).toBeVisible();
+    expect(connects).toBe(1);
+    expect(disconnects).toBe(0);
+    await act(() => i18n.changeLanguage('en'));
     failSave = true;
     await choose('Workspace');
     await screen.findByText('Could not save the platform selection. Your current conversation is preserved. Please retry.');

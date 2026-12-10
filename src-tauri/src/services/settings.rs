@@ -71,6 +71,7 @@ impl ChatPreferenceEntry {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub theme: ThemeMode,
+    #[serde(default = "system_language", deserialize_with = "deserialize_language")]
     pub language: String,
     #[serde(default)]
     pub diagnostic_log_level: crate::services::observability::DiagnosticLevel,
@@ -94,6 +95,18 @@ pub struct AppSettings {
     /// Machine-level UI notice dismissals and local usage counters.
     #[serde(default, deserialize_with = "deserialize_ui_notices_lenient")]
     pub ui_notices: UiNoticeState,
+}
+
+fn system_language() -> String {
+    "system".into()
+}
+
+fn deserialize_language<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(value.as_str().map_or_else(system_language, str::to_owned))
 }
 
 fn deserialize_manager_environment<'de, D>(deserializer: D) -> Result<ManagerEnvironment, D::Error>
@@ -326,7 +339,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: ThemeMode::System,
-            language: "en".to_string(),
+            language: system_language(),
             diagnostic_log_level: crate::services::observability::DiagnosticLevel::Info,
             diagnostic_retention_days: default_diagnostic_retention_days(),
             activity_retention_days: default_activity_retention_days(),
@@ -493,11 +506,46 @@ impl SettingsService {
             .map_err(|_| std::io::Error::other("settings lock is poisoned"))?;
         let current = self.read_settings()?;
         let mut persisted = requested.clone();
+        persisted.language = current.language;
         persisted.manager_environment = current.manager_environment;
         persisted.updater = current.updater;
         persisted.ui_notices = current.ui_notices;
         self.save_unlocked(&persisted)?;
         Ok(persisted)
+    }
+
+    pub(crate) fn language_preference(&self) -> std::io::Result<String> {
+        Ok(self
+            .read_settings_document()?
+            .as_ref()
+            .and_then(|document| document.get("language"))
+            .and_then(serde_json::Value::as_str)
+            .map_or_else(system_language, str::to_owned))
+    }
+
+    pub(crate) fn set_language_preference(&self, language: &str) -> std::io::Result<()> {
+        if !matches!(language, "system" | "zh" | "en" | "fr") {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "unsupported language preference",
+            ));
+        }
+        let _guard = self
+            .settings_lock
+            .lock()
+            .map_err(|_| std::io::Error::other("settings lock is poisoned"))?;
+        let mut document = match self.read_settings_document()? {
+            Some(document) => document,
+            None => serde_json::to_value(AppSettings::default())?,
+        };
+        document["language"] = serde_json::json!(language);
+        match write_json_atomically(&self.settings_file, &document) {
+            Err(AtomicJsonWriteError::DirectorySync(error)) => {
+                log::warn!("Language preference was replaced, but directory sync failed: {error}");
+                Ok(())
+            }
+            result => result.map_err(std::io::Error::other),
+        }
     }
 
     pub(crate) fn set_manager_environment(
@@ -1075,11 +1123,11 @@ mod tests {
         service
             .set_manager_environment(ManagerEnvironment::Test)
             .unwrap();
-        stale.language = "zh".into();
+        stale.diagnostic_retention_days = 14;
         service.save_user_settings(&stale).unwrap();
         let reopened = SettingsService::new(dir.path().to_path_buf()).load();
         assert_eq!(reopened.manager_environment, ManagerEnvironment::Test);
-        assert_eq!(reopened.language, "zh");
+        assert_eq!(reopened.diagnostic_retention_days, 14);
     }
 
     #[test]
@@ -1146,7 +1194,7 @@ mod tests {
     fn test_load_default_settings() {
         let (svc, _tmp) = setup();
         let settings = svc.load();
-        assert_eq!(settings.language, "en");
+        assert_eq!(settings.language, "system");
         assert_eq!(settings.activity_retention_days, 30);
         assert!(matches!(settings.theme, ThemeMode::System));
     }
@@ -1252,12 +1300,12 @@ mod tests {
         // Simulate a Settings page that was rendered before the dismissal happened.
         let mut stale = svc.load();
         stale.ui_notices = UiNoticeState::default();
-        stale.language = "zh".to_string();
+        stale.diagnostic_retention_days = 14;
         svc.save_user_settings(&stale).unwrap();
 
         let loaded = svc.load();
         assert!(loaded.ui_notices.entries.contains_key("mcp-runtime"));
-        assert_eq!(loaded.language, "zh");
+        assert_eq!(loaded.diagnostic_retention_days, 14);
     }
 
     #[test]
@@ -1373,11 +1421,11 @@ mod tests {
         let mut stale = svc.load();
         stale.updater.last_automatic_check_at = None;
         stale.updater.deferred_version = None;
-        stale.language = "zh".to_string();
+        stale.diagnostic_retention_days = 14;
         svc.save_user_settings(&stale).unwrap();
 
         let persisted = svc.load();
-        assert_eq!(persisted.language, "zh");
+        assert_eq!(persisted.diagnostic_retention_days, 14);
         assert_eq!(persisted.updater.last_automatic_check_at, Some(1234));
         assert_eq!(persisted.updater.deferred_version.as_deref(), Some("0.3.0"));
     }
@@ -1386,7 +1434,7 @@ mod tests {
     fn test_load_missing_file_returns_defaults() {
         let (svc, _tmp) = setup();
         let settings = svc.load();
-        assert_eq!(settings.language, "en");
+        assert_eq!(settings.language, "system");
     }
 
     #[test]
@@ -1395,7 +1443,7 @@ mod tests {
         fs::write(tmp.path().join("settings.json"), "invalid json").unwrap();
         let settings = svc.load();
         // Should fall back to defaults
-        assert_eq!(settings.language, "en");
+        assert_eq!(settings.language, "system");
     }
 
     #[test]

@@ -27,6 +27,7 @@ import { initializeRuntimeInputBridge } from './services/runtimeInputBridge';
 import { RuntimeInputPrompt } from './components/InputVariables/RuntimeInputPrompt';
 import { permissionHelpRoute } from './components/Settings/permissions';
 import { useRuntimeInputStore } from './stores/runtimeInputStore';
+import { LanguageMenu } from './components/Settings/LanguageControl';
 import { AutoUpdateCheck } from './components/ApplicationUpdate/AutoUpdateCheck';
 
 const { Header, Sider, Content } = Layout;
@@ -35,7 +36,7 @@ const AUTH_EXPIRED_EVENT = 'manager:auth-expired';
 const CONTEXT_CHANGED_EVENT = 'manager:context-changed';
 
 function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [navigation] = useState(createNavigationStore);
   const selectedKey = useStore(navigation, (state) => state.route);
   const menuSelectedKey = menuForRoute(selectedKey);
@@ -243,14 +244,7 @@ function App() {
               icon={resolved === 'dark' ? <SunOutlined /> : <MoonOutlined />}
               onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
             />
-            <Button
-              type="text"
-              className={styles.headerBtn}
-              aria-label={t('settings.language')}
-              onClick={() => i18n.changeLanguage(i18n.language === 'zh' ? 'en' : 'zh')}
-            >
-              {i18n.language === 'zh' ? 'EN' : '中'}
-            </Button>
+            <LanguageMenu className={styles.headerBtn} />
           </Space>
         </Header>
         <Content className={styles.content}>
