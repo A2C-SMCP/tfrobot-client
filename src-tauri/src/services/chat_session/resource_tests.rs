@@ -10,6 +10,13 @@ async fn real_loopback_stream_preserves_bytes_and_routes_authorized_proxy_reques
         .register_resource("lease", "s3://bucket/图 a.png")
         .await
         .unwrap();
+    assert!(!handle.url.contains("resource-token"));
+    assert!(matches!(
+        fixture
+            .service
+            .resource_entry("different-lease", &handle.id),
+        Err(ChatResourceError::Cancelled)
+    ));
     let client = reqwest::Client::new();
     // A stable capability performs a fresh authorized read on every request, without a signed-URL cache.
     for _ in 0..2 {
@@ -27,6 +34,7 @@ async fn real_loopback_stream_preserves_bytes_and_routes_authorized_proxy_reques
             "tauri://localhost"
         );
         assert!(!response.headers().contains_key("set-cookie"));
+        assert!(!response.headers().contains_key(COOKIE));
         assert_eq!(
             &response.bytes().await.unwrap()[..],
             &[0, 255, 128, 13, 10, 1]
@@ -36,7 +44,7 @@ async fn real_loopback_stream_preserves_bytes_and_routes_authorized_proxy_reques
         assert_eq!(request.headers["X-TF-Route"], "robot-42");
         assert_eq!(request.headers["cache-control"], "no-cache, no-store");
         let url = Url::parse(&format!("http://test{}", request.path)).unwrap();
-        assert_eq!(url.path(), "/proxy/resource/s3");
+        assert_eq!(url.path(), "/c/tfrobot/rid-42/api/resource/s3");
         assert_eq!(
             url.query_pairs().find(|(k, _)| k == "s3uri").unwrap().1,
             "s3://bucket/图 a.png"
