@@ -316,7 +316,7 @@ impl ChatSessionService {
                     .get(url)
                     .header(
                         COOKIE,
-                        frontend_session_cookie(&target, &token.access_token)
+                        frontend_instance_session_cookie(&target, &token.access_token)
                             .map_err(|_| ChatResourceError::Invalid)?,
                     )
                     .header(ACCEPT, "*/*")
