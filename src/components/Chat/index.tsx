@@ -1,3 +1,4 @@
+import { ChatUiCopyProvider } from '@turingfocus/chat-ui-antd';
 import { usePageActive } from '@/components/Navigation/pageActivityState';
 import { PageModal as Modal } from '@/components/Navigation/PageOverlays';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -144,7 +145,7 @@ function contentStateFor(
 function ActiveChat({ descriptor, creator, platformId }: ActiveChatProps) {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const labels = useMemo(() => chatUiLabels((key) => t(key), language), [t, language]);
+  const labels = useMemo(() => chatUiLabels((key, options) => t(key, options), language), [t, language]);
   const factory = useMemo(() => createClientChatFactory({
     descriptor,
     messageCreator: creator,
@@ -327,9 +328,12 @@ export function CompactChatWorkspace({ labels, leaseId, platformId }: CompactCha
         pendingConversationId={snapshot.pendingConversationId}
         selectedConversationId={snapshot.selectedConversationId}
       >
-        <ChatConversationView sendShortcut="enter" getDeadlineAt={getChatDeadlineAt} labels={labels}
-          formatTimestamp={formatLocalChatTimestamp}
-          eventDetailMode={active ? detailMode : 'split'} onEventDetailModeChange={setDetailMode} />
+        <ChatUiCopyProvider value={(key, fallback, values) =>
+          t(`chat.embeddedControls.${key}`, { ...values, defaultValue: fallback })}>
+          <ChatConversationView sendShortcut="enter" getDeadlineAt={getChatDeadlineAt} labels={labels}
+            formatTimestamp={formatLocalChatTimestamp}
+            eventDetailMode={active ? detailMode : 'split'} onEventDetailModeChange={setDetailMode} />
+        </ChatUiCopyProvider>
       </ChatUiShell>
       <Modal
         cancelButtonProps={{ disabled: snapshot.creating }}

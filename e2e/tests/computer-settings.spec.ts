@@ -136,6 +136,7 @@ test.describe('Computer settings navigation and runtime boundary', () => {
   test('keeps the Chinese plugin and storage flows readable', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('button', { name: 'Language', exact: true }).click();
+    await page.getByRole('menuitem', { name: '中文' }).click();
     const navigation = page.getByRole('menu', { name: '计算机设置模块' });
     await navigation.getByText('高级', { exact: true }).click();
     await expect(page.getByRole('region', { name: '技能与插件存储位置' })).toBeVisible();

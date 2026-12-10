@@ -494,7 +494,18 @@ export async function setupInvokeMock(page: Page, overrides?: Record<string, unk
     const callbacks = new Map<number, (...args: unknown[]) => unknown>();
     let nextCallbackId = 1;
     const environmentPreference = 'fixture.managerLoginEnvironment';
+    const languagePreference = 'fixture.languagePreference';
     const getMockResponse = (responses: Record<string, unknown>, cmd: string, args?: unknown) => {
+      if (cmd === 'get_language_preference') {
+        const settings = responses.get_settings as { language?: string };
+        return localStorage.getItem(languagePreference) ?? settings.language;
+      }
+      if (cmd === 'set_language_preference') {
+        if (responses.rejectLanguageSave) throw new Error('Settings cannot be saved');
+        const { language } = args as { language: string };
+        localStorage.setItem(languagePreference, language);
+        return undefined;
+      }
       if (cmd === 'get_manager_login_environment') {
         const saved = localStorage.getItem(environmentPreference);
         return saved ? JSON.parse(saved) : responses[cmd];

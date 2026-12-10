@@ -12,6 +12,11 @@ overrides:
   '@turingfocus/chat-ui-antd': 0.15.1
   '@turingfocus/chat-auth': 0.15.1
 
+patchedDependencies:
+  '@turingfocus/chat-ui-antd@0.15.1':
+    hash: aunnmdmkxfcw3k3zaw4j3tguge
+    path: patches/@turingfocus__chat-ui-antd@0.15.1.patch
+
 importers:
 
   .:
@@ -39,7 +44,7 @@ importers:
         version: 0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@turingfocus/chat-ui-antd':
         specifier: 0.15.1
-        version: 0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@turingfocus/tfrs-auth':
         specifier: 0.2.0
         version: 0.2.0
@@ -5088,7 +5093,7 @@ snapshots:
       '@turingfocus/chat-protocol': 0.15.1
       '@turingfocus/chat-react': 0.15.1(react@18.3.1)
       '@turingfocus/chat-runtime': 0.15.1
-      '@turingfocus/chat-ui-antd': 0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@turingfocus/chat-ui-antd': 0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     optionalDependencies:
       antd: 5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
@@ -5112,7 +5117,7 @@ snapshots:
     dependencies:
       '@turingfocus/chat-protocol': 0.15.1
 
-  '@turingfocus/chat-ui-antd@0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@turingfocus/chat-ui-antd@0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@turingfocus/chat-protocol': 0.15.1
       '@turingfocus/chat-react': 0.15.1(react@18.3.1)
