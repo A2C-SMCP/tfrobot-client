@@ -8,11 +8,20 @@ pub fn write_json_atomically<T: Serialize + ?Sized>(
     data: &T,
 ) -> Result<(), AtomicJsonWriteError> {
     let content = serde_json::to_vec_pretty(data)?;
-    write_atomically(path, &content)?;
-    Ok(())
+    replace_atomically(path, &content)?
+        .directory_sync
+        .map_err(AtomicJsonWriteError::DirectorySync)
 }
 
 pub(crate) fn write_atomically(path: &Path, content: &[u8]) -> io::Result<()> {
+    replace_atomically(path, content)?.directory_sync
+}
+
+struct CommittedWrite {
+    directory_sync: io::Result<()>,
+}
+
+fn replace_atomically(path: &Path, content: &[u8]) -> io::Result<CommittedWrite> {
     let parent = path.parent().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -20,16 +29,21 @@ pub(crate) fn write_atomically(path: &Path, content: &[u8]) -> io::Result<()> {
         )
     })?;
     fs::create_dir_all(parent)?;
+    #[cfg(unix)]
+    let parent_directory = fs::File::open(parent)?;
 
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
     temporary.write_all(content)?;
     temporary.as_file().sync_all()?;
     temporary.persist(path).map_err(|error| error.error)?;
 
+    // The target is already replaced. Report any durability error separately.
     #[cfg(unix)]
-    fs::File::open(parent)?.sync_all()?;
+    let directory_sync = parent_directory.sync_all();
+    #[cfg(not(unix))]
+    let directory_sync = Ok(());
 
-    Ok(())
+    Ok(CommittedWrite { directory_sync })
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -39,6 +53,9 @@ pub enum AtomicJsonWriteError {
 
     #[error("IO error: {0}")]
     Io(#[from] io::Error),
+
+    #[error("File replaced, but syncing its directory failed: {0}")]
+    DirectorySync(#[source] io::Error),
 }
 
 #[cfg(test)]
@@ -84,6 +101,27 @@ mod tests {
 
         assert_eq!(fs::read(&path).unwrap(), original);
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn inaccessible_parent_is_rejected_before_replacing_the_file() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("config.json");
+        fs::write(&path, "original").unwrap();
+        let previous_permissions = fs::metadata(directory.path()).unwrap().permissions();
+        fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o300)).unwrap();
+        let open_denied = fs::File::open(directory.path()).is_err();
+        let result = write_json_atomically(&path, &serde_json::json!({"version": 2}));
+        fs::set_permissions(directory.path(), previous_permissions).unwrap();
+
+        // A privileged test process can still open the directory.
+        if open_denied {
+            assert!(matches!(result, Err(AtomicJsonWriteError::Io(_))));
+            assert_eq!(fs::read_to_string(path).unwrap(), "original");
+        }
     }
 
     #[test]

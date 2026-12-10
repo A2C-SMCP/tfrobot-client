@@ -27,6 +27,7 @@ test('shows one global start action and a compact workbench while stopped', asyn
   await expect(page.getByRole('tab', { name: 'Workbench', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('Advanced Runtime Diagnostics')).toHaveCount(0);
   await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('menuitem', { name: '中文' }).click();
   await page.screenshot({ path: testInfo.outputPath('workbench-stopped-zh.png'), fullPage: true, animations: 'disabled' });
 });
 
@@ -54,6 +55,7 @@ test('switches actual task panels and returns from settings to the selected skil
   await expect(page.getByPlaceholder('Search skills')).toHaveValue('keyboard');
   await page.getByRole('tab', { name: 'Workbench', exact: true }).click();
   await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('menuitem', { name: '中文' }).click();
   await page.screenshot({ path: testInfo.outputPath('workbench-running-zh.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: '打开计算机设置' }).click();
   await page.screenshot({ path: testInfo.outputPath('settings-general-zh.png'), fullPage: true, animations: 'disabled' });
@@ -190,6 +192,7 @@ test('keeps authorization edits separate from the saved policy and diagnostics o
   await expect(editor).toBeHidden();
   await expect(page.getByText('Disabled in the saved policy', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Language', exact: true }).click();
+  await page.getByRole('menuitem', { name: '中文' }).click();
   await page.screenshot({ path: testInfo.outputPath('settings-builtins-zh.png'), fullPage: true, animations: 'disabled' });
   const commands = await page.evaluate(() => (window as typeof window & { __TAURI_INVOKES__?: Array<{ cmd: string }> }).__TAURI_INVOKES__ ?? []);
   expect(commands.some(({ cmd }) => cmd === 'update_remote_control_policy')).toBe(false);

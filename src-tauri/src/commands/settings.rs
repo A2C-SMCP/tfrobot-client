@@ -11,6 +11,93 @@ pub async fn get_settings(state: State<'_, AppState>) -> Result<AppSettings, Str
     Ok(state.settings_service.load())
 }
 
+#[tauri::command]
+pub async fn get_language_preference(state: State<'_, AppState>) -> Result<String, String> {
+    state
+        .settings_service
+        .language_preference()
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn set_language_preference(
+    state: State<'_, AppState>,
+    language: String,
+) -> Result<(), String> {
+    state
+        .settings_service
+        .set_language_preference(&language)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn get_system_languages() -> Vec<String> {
+    system_languages()
+}
+
+#[cfg(target_os = "macos")]
+fn system_languages() -> Vec<String> {
+    objc2_foundation::NSLocale::preferredLanguages()
+        .to_vec()
+        .iter()
+        .map(ToString::to_string)
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+fn system_languages() -> Vec<String> {
+    glib::language_names()
+        .into_iter()
+        .map(|locale| {
+            locale
+                .split(['.', '@'])
+                .next()
+                .unwrap_or_default()
+                .replace('_', "-")
+        })
+        .collect()
+}
+
+#[cfg(target_os = "windows")]
+fn system_languages() -> Vec<String> {
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+
+    let mut count = 0;
+    let mut length = 0;
+    // The first call obtains the required buffer size in UTF-16 code units.
+    let sized = unsafe {
+        GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, null_mut(), &mut length)
+    };
+    if sized == 0 || length == 0 {
+        return Vec::new();
+    }
+
+    let mut buffer = vec![0; length as usize];
+    // The allocation remains live and matches the length passed to the API.
+    let read = unsafe {
+        GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &mut count,
+            buffer.as_mut_ptr(),
+            &mut length,
+        )
+    };
+    if read == 0 {
+        return Vec::new();
+    }
+    buffer
+        .split(|unit| *unit == 0)
+        .filter(|tag| !tag.is_empty())
+        .filter_map(|tag| String::from_utf16(tag).ok())
+        .collect()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+fn system_languages() -> Vec<String> {
+    Vec::new()
+}
+
 const AUTOMATIC_UPDATE_CHECK_INTERVAL_MS: i64 = 24 * 60 * 60 * 1000;
 
 #[tauri::command]
@@ -268,6 +355,127 @@ mod tests {
     };
     use crate::services::settings::SettingsService;
     use tempfile::tempdir;
+
+    #[test]
+    fn language_preference_ipc_preserves_legacy_settings_across_restart() {
+        use serde_json::{json, Value};
+        use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INVOKE_KEY};
+
+        let dir = tempdir().unwrap();
+        let settings_path = dir.path().join("settings.json");
+        std::fs::write(
+            &settings_path,
+            r#"{"theme":"dark","language":"zh-CN","custom_runtime_paths":{},"future_field":true}"#,
+        )
+        .unwrap();
+
+        let open_app = || {
+            let state = AppState::new_with_secret_store(
+                ConfigService::new(dir.path().to_path_buf()).unwrap(),
+                ObservabilityService::new(dir.path()).unwrap(),
+                SettingsService::new(dir.path().to_path_buf()),
+                InMemorySecretStore::shared(),
+            );
+            mock_builder()
+                .manage(state)
+                .invoke_handler(tauri::generate_handler![
+                    get_settings,
+                    get_language_preference,
+                    set_language_preference
+                ])
+                .build(mock_context(noop_assets()))
+                .unwrap()
+        };
+
+        let app = open_app();
+        let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        let request = |command: &str, body: Value| tauri::webview::InvokeRequest {
+            cmd: command.into(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: if cfg!(windows) {
+                "http://tauri.localhost"
+            } else {
+                "tauri://localhost"
+            }
+            .parse()
+            .unwrap(),
+            body: tauri::ipc::InvokeBody::Json(body),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_owned(),
+        };
+
+        let initial = get_ipc_response(&window, request("get_settings", json!({})))
+            .unwrap()
+            .deserialize::<AppSettings>()
+            .unwrap();
+        assert_eq!(initial.language, "zh-CN");
+        get_ipc_response(
+            &window,
+            request("set_language_preference", json!({"language":"fr"})),
+        )
+        .unwrap();
+        assert!(get_ipc_response(
+            &window,
+            request("set_language_preference", json!({"language":"invalid"})),
+        )
+        .is_err());
+        let persisted: Value =
+            serde_json::from_slice(&std::fs::read(&settings_path).unwrap()).unwrap();
+        assert_eq!(persisted["future_field"], true);
+        assert_eq!(persisted["theme"], "dark");
+
+        drop(window);
+        drop(app);
+        let reopened = open_app();
+        let window = tauri::WebviewWindowBuilder::new(&reopened, "main", Default::default())
+            .build()
+            .unwrap();
+        let read = || {
+            get_ipc_response(&window, request("get_language_preference", json!({})))
+                .unwrap()
+                .deserialize::<String>()
+                .unwrap()
+        };
+        assert_eq!(read(), "fr");
+        reopened
+            .state::<AppState>()
+            .settings_service
+            .save_user_settings(&initial)
+            .unwrap();
+        assert_eq!(read(), "fr");
+        get_ipc_response(
+            &window,
+            request("set_language_preference", json!({"language":"system"})),
+        )
+        .unwrap();
+        assert_eq!(read(), "system");
+
+        std::fs::write(&settings_path, br#"{"language":"fr","theme":true}"#).unwrap();
+        assert_eq!(read(), "fr");
+        get_ipc_response(
+            &window,
+            request("set_language_preference", json!({"language":"zh"})),
+        )
+        .unwrap();
+        assert_eq!(read(), "zh");
+
+        let original = std::fs::read(&settings_path).unwrap();
+        std::fs::write(&settings_path, b"unreadable settings").unwrap();
+        assert!(get_ipc_response(
+            &window,
+            request("set_language_preference", json!({"language":"en"}))
+        )
+        .is_err());
+        assert_eq!(
+            std::fs::read(&settings_path).unwrap(),
+            b"unreadable settings"
+        );
+        std::fs::write(&settings_path, original).unwrap();
+        assert_eq!(read(), "zh");
+    }
 
     #[test]
     fn changed_setting_keys_reports_names_without_values() {
