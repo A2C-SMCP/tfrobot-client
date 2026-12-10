@@ -709,6 +709,9 @@ pub fn run() {
             commands::dashboard::get_dashboard_data,
             // Settings
             commands::settings::get_settings,
+            commands::settings::get_system_languages,
+            commands::settings::get_language_preference,
+            commands::settings::set_language_preference,
             commands::settings::update_settings,
             commands::settings::claim_automatic_update_check,
             commands::settings::get_update_preferences,

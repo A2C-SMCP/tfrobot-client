@@ -99,7 +99,7 @@ export function createClientChatFactory({
   });
 }
 
-export function chatUiLabels(t: (key: string) => string, language = 'en'): ChatUiLabelOverrides {
+export function chatUiLabels(t: (key: string, options?: { id: string }) => string, language = 'en'): ChatUiLabelOverrides {
   const label = (key: string) => t(`chat.workspace.${key}`);
   const errorCauses: Record<ChatError['code'], string> = {
     'authentication': label('errorSummary.causes.authentication'),
@@ -114,7 +114,48 @@ export function chatUiLabels(t: (key: string) => string, language = 'en'): ChatU
     'validation': label('errorSummary.causes.validation'),
   };
   const operations = ['sendText', 'sendMessage', 'interrupt', 'answerInteraction', 'uploadAttachment', 'loadConversation', 'loadHistory', 'subscribe', 'cacheStorage'];
+  const failureTitles = new Map([
+    ['robot.acquisition.config_absent', 'failureConfigMissing'],
+    ['robot.acquisition.build_failed', 'failureBuild'],
+    ['robot.acquisition.dependency_permanent', 'failureDependency'],
+    ['robot.acquisition.id_mismatch', 'failureIdentity'],
+  ]);
   const hostLabels: ChatUiLabelOverrides = {
+    formatConversationFailureTitle: (code) => {
+      const key = code && failureTitles.get(code);
+      return key ? label(key) : undefined;
+    },
+    formatInteractionConversationTitle: (id, title) =>
+      title?.trim() || t('chat.workspace.interactionConversationTitle', { id }),
+    expandIntermediateMessage: label('expandIntermediateMessage'),
+    collapseIntermediateMessage: label('collapseIntermediateMessage'),
+    interactionQueueLabel: label('interactionQueueLabel'),
+    interactionQueueTitle: label('interactionQueueTitle'),
+    interactionQueueEmpty: label('interactionQueueEmpty'),
+    interactionQueueActivate: label('interactionQueueActivate'),
+    interactionOtherOption: label('interactionOtherOption'),
+    interactionFreeTextPlaceholder: label('interactionFreeTextPlaceholder'),
+    interactionRemaining: label('interactionRemaining'),
+    interactionDisconnected: label('interactionDisconnected'),
+    interactionAwaitingSnapshot: label('interactionAwaitingSnapshot'),
+    interactionAckTimeout: label('interactionAckTimeout'),
+    interactionAckTimeoutDescription: label('interactionAckTimeoutDescription'),
+    interactionSubmittingNotice: label('interactionSubmittingNotice'),
+    interactionAccepted: label('interactionAccepted'),
+    interactionResponseFailed: label('interactionResponseFailed'),
+    interactionFromColleague: label('interactionFromColleague'),
+    interactionCurrentUser: label('interactionCurrentUser'),
+    interactionYou: label('interactionYou'),
+    interactionColleague: label('interactionColleague'),
+    interactionRobotPrefix: label('interactionRobotPrefix'),
+    interactionHistoryTitle: label('interactionHistoryTitle'),
+    interactionHistoryAsk: label('interactionHistoryAsk'),
+    interactionHistoryAnswer: label('interactionHistoryAnswer'),
+    interactionHistoryAnsweredBy: label('interactionHistoryAnsweredBy'),
+    interactionHistoryAnsweredAt: label('interactionHistoryAnsweredAt'),
+    interactionHistoryError: label('interactionHistoryError'),
+    runStatusUnavailable: label('runStatusUnavailable'),
+
     formatChatError: (error) => {
       // Only translated allowlisted fields enter the summary. Raw messages,
       // details and arbitrary operation names remain outside the display path.

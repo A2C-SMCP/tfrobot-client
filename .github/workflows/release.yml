@@ -123,6 +123,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TFROBOT_OFFICIAL_RELEASE: "1"
+          VITE_TFROBOT_DEFAULT_LANGUAGE: ${{ vars.TFROBOT_DEFAULT_LANGUAGE }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_KEY_PASSWORD }}
           # Apple code-signing + notarization (macOS only; ignored on other platforms).
