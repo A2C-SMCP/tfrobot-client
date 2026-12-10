@@ -885,7 +885,7 @@ fn required_frontend_route_id<'a>(
     })
 }
 
-fn frontend_session_cookie(
+fn frontend_instance_session_cookie(
     target: &ResolvedChatTarget,
     short_token: &str,
 ) -> Result<HeaderValue, ManagerError> {
@@ -899,7 +899,7 @@ fn frontend_session_cookie(
         ));
     }
     let mut cookie = HeaderValue::from_str(&format!(
-        "tfNamespace={}; tfRobotId={}; tfUserToken={short_token}",
+        "tfInstanceNamespace={}; tfInstanceRobotId={}; tfInstanceUserToken={short_token}",
         target.frontend_namespace, target.frontend_robot_id
     ))
     .map_err(|_| {
@@ -1159,14 +1159,18 @@ mod tests {
     }
 
     #[test]
-    fn frontend_session_cookie_rejects_credential_header_injection() {
+    fn frontend_instance_session_cookie_rejects_credential_header_injection() {
         let target = test_target(
             Url::parse("https://robot.example.com/c/tfrobot/tenant-acme/rid-42/api/").unwrap(),
             context("account-a"),
         );
 
-        assert!(frontend_session_cookie(&target, "short-token; adminToken=forged").is_err());
-        assert!(frontend_session_cookie(&target, "short-token\r\nX-Forged: value").is_err());
+        assert!(
+            frontend_instance_session_cookie(&target, "short-token; adminToken=forged").is_err()
+        );
+        assert!(
+            frontend_instance_session_cookie(&target, "short-token\r\nX-Forged: value").is_err()
+        );
     }
 
     #[test]
