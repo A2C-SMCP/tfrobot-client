@@ -52,7 +52,7 @@ it.each(['2026-12-02T20:52:55Z', '2026-07-02T20:52:55Z'])(
     </ChatProvider>);
     try {
       await screen.findByText('Timezone fixture message', {}, { timeout: 5000 });
-      const message = screen.getByRole('group', { name: 'assistant' });
+      const message = screen.getByRole('group', { name: 'Assistant' });
       expect(within(message).getByTitle(full)).toHaveAttribute('datetime', new Date(timestamp).toISOString());
       expect(screen.getAllByTitle(full)).toHaveLength(2);
       fireEvent.click(screen.getByRole('button', { name: /Open event details:/ }));
