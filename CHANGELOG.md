@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 — 2026-12-18
+
+- Show multiple CSV files in order in one chat bubble, including when sent with text.
+
 ## 0.3.3 — 2026-12-10
 
 - Add a French interface alongside English and Chinese, including client controls and chat UI.

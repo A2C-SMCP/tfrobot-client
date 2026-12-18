@@ -5,17 +5,17 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@turingfocus/chat-gateway-tfrobot': 0.15.1
-  '@turingfocus/chat-protocol': 0.15.1
-  '@turingfocus/chat-react': 0.15.1
-  '@turingfocus/chat-runtime': 0.15.1
-  '@turingfocus/chat-ui-antd': 0.15.1
-  '@turingfocus/chat-auth': 0.15.1
+  '@turingfocus/chat-gateway-tfrobot': 0.15.2
+  '@turingfocus/chat-protocol': 0.15.2
+  '@turingfocus/chat-react': 0.15.2
+  '@turingfocus/chat-runtime': 0.15.2
+  '@turingfocus/chat-ui-antd': 0.15.2
+  '@turingfocus/chat-auth': 0.15.2
 
 patchedDependencies:
-  '@turingfocus/chat-ui-antd@0.15.1':
+  '@turingfocus/chat-ui-antd@0.15.2':
     hash: aunnmdmkxfcw3k3zaw4j3tguge
-    path: patches/@turingfocus__chat-ui-antd@0.15.1.patch
+    path: patches/@turingfocus__chat-ui-antd@0.15.2.patch
 
 importers:
 
@@ -40,11 +40,11 @@ importers:
         specifier: ^2.10.0
         version: 2.10.0
       '@turingfocus/chat-kit':
-        specifier: 0.15.1
-        version: 0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 0.15.2
+        version: 0.15.2(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@turingfocus/chat-ui-antd':
-        specifier: 0.15.1
-        version: 0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: 0.15.2
+        version: 0.15.2(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@turingfocus/tfrs-auth':
         specifier: 0.2.0
         version: 0.2.0
@@ -1213,8 +1213,8 @@ packages:
   '@tootallnate/quickjs-emscripten@0.23.0':
     resolution: {integrity: sha512-C5Mc6rdnsaJDjO3UpGW/CQTHtCKaYlScZTly4JIu97Jxo/odCiH0ITnDXSJPTOrEKk/ycSZ0AOgTmkDtkOsvIA==}
 
-  '@turingfocus/chat-auth@0.15.1':
-    resolution: {integrity: sha512-Qy8r924Hyy3w1ZaznRb1lyDxjxuRjhwWb0/c7hwePBDxzqNWeXzf88ReEno3WQfCCCb6Xx5lvkPa0/bkCxFUGA==}
+  '@turingfocus/chat-auth@0.15.2':
+    resolution: {integrity: sha512-Fn9c5ABcuvTYgpTgJrHkeMJllprwSU598mXbt7dMqMtaH/vbtTFk5U5UYWy7Di10YcgOKSfoOKfBHDfq/ADODw==}
     peerDependencies:
       antd: '>=5.23.4 <6.0.0'
       react: '>=18.2.0 <19.0.0'
@@ -1227,11 +1227,11 @@ packages:
       react-dom:
         optional: true
 
-  '@turingfocus/chat-gateway-tfrobot@0.15.1':
-    resolution: {integrity: sha512-+QlBJl3m/IkPhGeY1S4AZGL7+CMI0Hlv10v0566xPhcyY/IedElaLaRPTKxUD4tPC/jqcEITMSyaEOW2Kd4sDg==}
+  '@turingfocus/chat-gateway-tfrobot@0.15.2':
+    resolution: {integrity: sha512-OzkPPxtOAzVNFJt8M0+YeolTyHaDTtoZ3s1fQaSsbtC0Y6Lnq6dTbxAeTgUpKrVCzu9y72bEdOEV0Y5XxGeKVQ==}
 
-  '@turingfocus/chat-kit@0.15.1':
-    resolution: {integrity: sha512-D4CzSx+6Qa5FysRJX6PCMbJ21RzjyUmnau9mFP+i8jxGf8O+jviSpSHEbHJq3WeyJjKjiUmzRRN/F+xvz92OsQ==}
+  '@turingfocus/chat-kit@0.15.2':
+    resolution: {integrity: sha512-QBFWMXexIbRzuZkBc40C/4XWCOixH8iZ1lJvQvP5g2fZ4QvSVtLAkzvA+WI33xIUAO6BZTNZLaH9BfgFpYEJiA==}
     peerDependencies:
       antd: '>=5.23.4 <6.0.0'
       react: '>=18.2.0 <19.0.0'
@@ -1244,19 +1244,19 @@ packages:
       react-dom:
         optional: true
 
-  '@turingfocus/chat-protocol@0.15.1':
-    resolution: {integrity: sha512-B5o4hdTO0IpNtVmzFpYI3O2jWLszXUQ8PiuCo6hBbkiJp0BINk1wDcY/QsNRpe9m3IOXtwg/C2B2w64tyIoCnQ==}
+  '@turingfocus/chat-protocol@0.15.2':
+    resolution: {integrity: sha512-bznkD/3xE2Ua2F6v5gdm7Hi9TP0/EOX8iRJ2I4rbPBG6YbNIwOUv8Y1VT+/NPbxQdY7f1ea+dEOjSywQH5htMA==}
 
-  '@turingfocus/chat-react@0.15.1':
-    resolution: {integrity: sha512-PiGb1iGDCNZ4/nyuaqIKy7YSFccuxo53jjF/DuMEOoq4/9sKsu+ZhcpN7Qfn9uWL6G6FERYvIzc1KebZrgxZ4Q==}
+  '@turingfocus/chat-react@0.15.2':
+    resolution: {integrity: sha512-wB/E6TOvrIvGAGvr5r/pNSjyhi2Ng2VHWXZiOnLoZJnsVJ1jD12CxYjIQsJohjjPlRZM6QeVfuauXwQmiHUK4A==}
     peerDependencies:
       react: '>=18.2.0 <19.0.0'
 
-  '@turingfocus/chat-runtime@0.15.1':
-    resolution: {integrity: sha512-prf/52OMvewpka7r1zTY8TEOUJjNL0MYeP0H59Gfb8kGwGPENnOxwIOVfuY3B0BpXAlJrSTMx6cL1V4ZED0KAg==}
+  '@turingfocus/chat-runtime@0.15.2':
+    resolution: {integrity: sha512-FSg3Qu2mDodSkRLTFPrJIH9QUncjWdUu6bBPNNlia6+t4K8Xv8rvmloNBmmaQAZ6kh87yZ04CUEb5vm0kHmptg==}
 
-  '@turingfocus/chat-ui-antd@0.15.1':
-    resolution: {integrity: sha512-WZOVryLgsz/7cjSIz+59aQ+IDY00/Ib6Ju9pUNgDZ8AjZoxLXMhQ4hV/xAnP4zRNUkaPYdTNSWGyjanR/gbQsA==}
+  '@turingfocus/chat-ui-antd@0.15.2':
+    resolution: {integrity: sha512-rvu3kLNkC/AdHz7OVx5ThsXESfPAS4Yvu1lsOQV7KnzIn+u6WsJNBC2tQyM2upxDUp5THj7fuaG6WNwSe/ZsZA==}
     peerDependencies:
       antd: '>=5.23.4 <6.0.0'
       react: '>=18.2.0 <19.0.0'
@@ -5070,15 +5070,15 @@ snapshots:
 
   '@tootallnate/quickjs-emscripten@0.23.0': {}
 
-  '@turingfocus/chat-auth@0.15.1(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@turingfocus/chat-auth@0.15.2(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     optionalDependencies:
       antd: 5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@turingfocus/chat-gateway-tfrobot@0.15.1':
+  '@turingfocus/chat-gateway-tfrobot@0.15.2':
     dependencies:
-      '@turingfocus/chat-protocol': 0.15.1
+      '@turingfocus/chat-protocol': 0.15.2
       socket.io-client: 4.8.3
       zod: 4.0.17
     transitivePeerDependencies:
@@ -5086,14 +5086,14 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@turingfocus/chat-kit@0.15.1(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@turingfocus/chat-kit@0.15.2(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@turingfocus/chat-auth': 0.15.1(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@turingfocus/chat-gateway-tfrobot': 0.15.1
-      '@turingfocus/chat-protocol': 0.15.1
-      '@turingfocus/chat-react': 0.15.1(react@18.3.1)
-      '@turingfocus/chat-runtime': 0.15.1
-      '@turingfocus/chat-ui-antd': 0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@turingfocus/chat-auth': 0.15.2(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@turingfocus/chat-gateway-tfrobot': 0.15.2
+      '@turingfocus/chat-protocol': 0.15.2
+      '@turingfocus/chat-react': 0.15.2(react@18.3.1)
+      '@turingfocus/chat-runtime': 0.15.2
+      '@turingfocus/chat-ui-antd': 0.15.2(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
     optionalDependencies:
       antd: 5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
@@ -5104,23 +5104,23 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@turingfocus/chat-protocol@0.15.1':
+  '@turingfocus/chat-protocol@0.15.2':
     dependencies:
       zod: 4.0.17
 
-  '@turingfocus/chat-react@0.15.1(react@18.3.1)':
+  '@turingfocus/chat-react@0.15.2(react@18.3.1)':
     dependencies:
-      '@turingfocus/chat-runtime': 0.15.1
+      '@turingfocus/chat-runtime': 0.15.2
       react: 18.3.1
 
-  '@turingfocus/chat-runtime@0.15.1':
+  '@turingfocus/chat-runtime@0.15.2':
     dependencies:
-      '@turingfocus/chat-protocol': 0.15.1
+      '@turingfocus/chat-protocol': 0.15.2
 
-  '@turingfocus/chat-ui-antd@0.15.1(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@turingfocus/chat-ui-antd@0.15.2(patch_hash=aunnmdmkxfcw3k3zaw4j3tguge)(@types/react@18.3.27)(antd@5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@turingfocus/chat-protocol': 0.15.1
-      '@turingfocus/chat-react': 0.15.1(react@18.3.1)
+      '@turingfocus/chat-protocol': 0.15.2
+      '@turingfocus/chat-react': 0.15.2(react@18.3.1)
       antd: 5.29.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       diff: 9.0.0
       highlight.js: 11.12.0
