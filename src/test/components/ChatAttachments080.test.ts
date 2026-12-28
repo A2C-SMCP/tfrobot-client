@@ -213,6 +213,49 @@ describe('Chat Kit 0.8.0 published attachment and host resource contracts', () =
     expect(labels.removeLongText).toBe('chat.workspace.removeLongText');
   });
 
+  it('rejects an empty attachment before upload and accepts the same name after saving', async () => {
+    const uploader = factory().createAttachmentUploader!();
+    const upload = vi.spyOn(uploader, 'upload');
+    const view = render(createElement(ComposerHarness, { uploader, onSend: vi.fn() }));
+    try {
+      const input = view.container.querySelector('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [new File([], 'empty.docx')] } });
+      expect(screen.getByRole('alert')).toHaveTextContent('empty.docx: File is empty (0 bytes)');
+      expect(upload).not.toHaveBeenCalled();
+      expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+
+      fireEvent.change(input, { target: { files: [new File(['saved'], 'empty.docx')] } });
+      await screen.findByRole('button', { name: 'Remove attachment empty.docx' });
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      view.unmount();
+      await uploader.dispose?.();
+    }
+  });
+
+  it.each(['pick', 'paste'])('keeps valid attachments when empty files precede them (%s)', async (source) => {
+    const uploader = factory().createAttachmentUploader!();
+    const upload = vi.spyOn(uploader, 'upload');
+    const view = render(createElement(ComposerHarness, { uploader, onSend: vi.fn() }));
+    try {
+      const files = [new File([], 'a.docx'), new File([], 'b.csv'), new File(['ok'], 'valid.docx')];
+      if (source === 'pick') {
+        fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files } });
+      } else {
+        fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files } });
+      }
+      await screen.findByRole('button', { name: 'Remove attachment valid.docx' });
+      expect(screen.getByRole('alert')).toHaveTextContent('a.docx, b.csv');
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(upload).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'valid.docx' }));
+      expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+    } finally {
+      view.unmount();
+      await uploader.dispose?.();
+    }
+  });
+
   it('renders the real composer and sends a selected image plus unabridged long paste', async () => {
     const uploader = factory().createAttachmentUploader!();
     const onSend = vi.fn(() => true);

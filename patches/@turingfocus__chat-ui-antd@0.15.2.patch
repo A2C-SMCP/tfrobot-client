@@ -25,7 +25,6 @@ index 3dfb6e6b890061657878c318de706f044598c0f0..4e669f9e667aac860323afd0d9dde895
  //# sourceMappingURL=ask-user-interaction.js.map
 \ No newline at end of file
 diff --git a/dist/chat-composer.js b/dist/chat-composer.js
-index 370e0697c4e5d1d1af30c8d1281b5a0f23ba62d1..e25ef397a9de22ff1bcc2086a30dde4079b83679 100644
 --- a/dist/chat-composer.js
 +++ b/dist/chat-composer.js
 @@ -1,3 +1,4 @@
@@ -33,7 +32,7 @@ index 370e0697c4e5d1d1af30c8d1281b5a0f23ba62d1..e25ef397a9de22ff1bcc2086a30dde40
  import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
  import { ConversationFailureContext } from "./conversation-failure-card.js";
  import { safeDiagnosticError, } from "@turingfocus/chat-protocol";
-@@ -13,6 +14,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+@@ -13,6 +14,7 @@
      useEffect(() => setReferencePickerOpen(false), [resetKey, documentSource, documentScope]);
      const { token } = theme.useToken();
      const labels = resolveChatUiLabels(labelOverrides);
@@ -41,7 +40,32 @@ index 370e0697c4e5d1d1af30c8d1281b5a0f23ba62d1..e25ef397a9de22ff1bcc2086a30dde40
      const shortcutHintId = useId();
      const shortcutHint = sendShortcut === "enter"
          ? (labels.composerEnterHint ??
-@@ -167,7 +169,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+@@ -23,6 +25,7 @@
+     const submissionInFlight = useRef(false);
+     const [draft, setDraft] = useState("");
+     const [attachmentUnavailable, setAttachmentUnavailable] = useState(false);
++    const [emptyFileNames, setEmptyFileNames] = useState([]);
+     const [uploading, setUploading] = useState([]);
+     const [selectedLongTextId, setSelectedLongTextId] = useState();
+     const sequence = useRef(0);
+@@ -83,6 +86,7 @@
+         submissionInFlight.current = false;
+         submissionId.current += 1;
+         setDraft("");
++        setEmptyFileNames([]);
+         setUploading([]);
+         setSubmitting(false);
+         return cancelUploads;
+@@ -112,6 +116,8 @@
+             const succeeded = await onSend(resolvedText, attachments);
+             if (submissionId.current !== requestId)
+                 return;
++            if (succeeded)
++                setEmptyFileNames([]);
+             if (succeeded && controlledDraft === undefined) {
+                 updateDraft({ attachments: [], longTexts: [], text: "" });
+             }
+@@ -167,7 +173,7 @@
          catch {
              const failure = {
                  code: "unknown",
@@ -50,7 +74,51 @@ index 370e0697c4e5d1d1af30c8d1281b5a0f23ba62d1..e25ef397a9de22ff1bcc2086a30dde40
                  retryable: false,
                  diagnostic: { operation: "uploadAttachment" },
              };
-@@ -354,7 +356,7 @@ export const ChatComposer = ({ sendShortcut = "ctrl-enter", className, onUploadE
+@@ -208,12 +214,14 @@
+         onPendingUploadsChange,
+         updateDraft,
+     ]);
++    const uploadSelection = (files, source) => {
++        const remaining = Math.max(0, maxAttachments - attachments.length - uploading.length);
++        setEmptyFileNames(files.filter((file) => file.size === 0).map((file) => file.name));
++        for (const file of files.filter((file) => file.size > 0).slice(0, remaining))
++            void uploadFile(file, `${source}-${++sequence.current}`);
++    };
+     const selectFiles = (event) => {
+-        const remaining = Math.max(0, maxAttachments - attachments.length - uploading.length);
+-        for (const file of Array.from(event.target.files ?? []).slice(0, remaining)) {
+-            const id = `upload-${++sequence.current}`;
+-            void uploadFile(file, id);
+-        }
++        uploadSelection(Array.from(event.target.files ?? []), "upload");
+         event.target.value = "";
+     };
+     const handlePaste = (event) => {
+@@ -227,9 +235,7 @@
+         setAttachmentUnavailable(false);
+         if (files.length > 0 && attachmentUploader !== undefined) {
+             event.preventDefault();
+-            const remaining = Math.max(0, maxAttachments - attachments.length - uploading.length);
+-            for (const file of files.slice(0, remaining))
+-                void uploadFile(file, `paste-${++sequence.current}`);
++            uploadSelection(files, "paste");
+             return;
+         }
+         const pasted = event.clipboardData.getData("text/plain");
+@@ -304,7 +310,11 @@
+             borderBlockStart: `${token.lineWidth}px ${token.lineType} ${token.colorBorderSecondary}`,
+             padding: token.paddingSM,
+             ...style,
+-        }, children: [_jsxs("div", { "data-chat-composer": "", style: {
++        }, children: [emptyFileNames.length > 0 && _jsx("div", {
++                role: "alert",
++                style: { color: token.colorError, overflowWrap: "anywhere" },
++                children: copy("emptyFile", "{{name}}: File is empty (0 bytes). Save some content and select it again.", { name: emptyFileNames.join(", ") }),
++            }), _jsxs("div", { "data-chat-composer": "", style: {
+                     alignItems: "flex-end",
+                     display: "flex",
+                     flexWrap: "wrap",
+@@ -354,7 +364,7 @@
                              maxWidth: "100%",
                          }, children: [documentSource !== undefined &&
                                  controlledDraft !== undefined &&
