@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797597935616,
+  "lastUpdate": 1798461292632,
   "repoUrl": "https://github.com/A2C-SMCP/tfrobot-client",
   "entries": {
     "Benchmark": [
@@ -1087,6 +1087,90 @@ window.BENCHMARK_DATA = {
             "name": "sdk_config/add_config",
             "value": 1072750,
             "range": "± 14350",
+            "unit": "ns/iter"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "394943230@qq.com",
+            "name": "hrz",
+            "username": "hrz394943230"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0bacaf1630799201072d60aff1c5ff0a7313c6e2",
+          "message": "Merge pull request #139 from A2C-SMCP/fix/tfrf-215-client\n\nReject empty chat attachments before upload (TFRF-215) and restore Clippy checks.\n\nCo-Authored-By: codex-助理 <usr_01m955zzk0h8yzdpbq0qtpa5yd@taskit.local>",
+          "timestamp": "2026-12-28T20:18:30+08:00",
+          "tree_id": "6429dbb83e2d92b24c42e357cf6f00f09992170e",
+          "url": "https://github.com/A2C-SMCP/tfrobot-client/commit/0bacaf1630799201072d60aff1c5ff0a7313c6e2"
+        },
+        "date": 1798461292039,
+        "tool": "cargo",
+        "benches": [
+          {
+            "name": "log_write_single",
+            "value": 69431,
+            "range": "± 14871",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/10",
+            "value": 36961,
+            "range": "± 895",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/100",
+            "value": 181259,
+            "range": "± 1497",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_limit/1000",
+            "value": 816136,
+            "range": "± 4047",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_keyword_filter",
+            "value": 5288936,
+            "range": "± 103227",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_query/with_level_filter",
+            "value": 1146160,
+            "range": "± 18301",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "log_cleanup_10k",
+            "value": 13559486,
+            "range": "± 581336",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/load_50_configs",
+            "value": 363806,
+            "range": "± 3224",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/save_50_configs",
+            "value": 546980,
+            "range": "± 57415",
+            "unit": "ns/iter"
+          },
+          {
+            "name": "sdk_config/add_config",
+            "value": 1014999,
+            "range": "± 19503",
             "unit": "ns/iter"
           }
         ]
