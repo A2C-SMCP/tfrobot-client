@@ -1,3 +1,5 @@
+import { ChatUiCopyProvider } from '@turingfocus/chat-ui-antd';
+import i18n from '@/i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { createElement, useState } from 'react';
 import { ChatComposer, ChatMarkdownContent, ChatResourceProvider, type ChatAttachmentUploader, type ComposerDraft } from '@turingfocus/chat-kit';
@@ -213,14 +215,20 @@ describe('Chat Kit 0.8.0 published attachment and host resource contracts', () =
     expect(labels.removeLongText).toBe('chat.workspace.removeLongText');
   });
 
-  it('rejects an empty attachment before upload and accepts the same name after saving', async () => {
+  it.each([
+    ['en', 'empty.docx: File is empty (0 bytes)'],
+    ['zh', 'empty.docx：文件为空（0 字节），请保存内容后重新选择。'],
+    ['fr', 'empty.docx : fichier vide (0 octet)'],
+  ])('rejects empty files in %s and accepts the same name after saving', async (lng, warning) => {
     const uploader = factory().createAttachmentUploader!();
     const upload = vi.spyOn(uploader, 'upload');
-    const view = render(createElement(ComposerHarness, { uploader, onSend: vi.fn() }));
+    const view = render(createElement(ChatUiCopyProvider, {
+      value: (key, fallback, values) => i18n.t(`chat.embeddedControls.${key}`, { ...values, lng, defaultValue: fallback }),
+    }, createElement(ComposerHarness, { uploader, onSend: vi.fn() })));
     try {
       const input = view.container.querySelector('input[type="file"]')!;
       fireEvent.change(input, { target: { files: [new File([], 'empty.docx')] } });
-      expect(screen.getByRole('alert')).toHaveTextContent('empty.docx: File is empty (0 bytes)');
+      expect(screen.getByRole('alert')).toHaveTextContent(warning);
       expect(upload).not.toHaveBeenCalled();
       expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
 
@@ -239,14 +247,16 @@ describe('Chat Kit 0.8.0 published attachment and host resource contracts', () =
     const upload = vi.spyOn(uploader, 'upload');
     const view = render(createElement(ComposerHarness, { uploader, onSend: vi.fn() }));
     try {
-      const files = [new File([], 'a.docx'), new File([], 'b.csv'), new File(['ok'], 'valid.docx')];
+      // Fill the default limit with empty files so slicing before validation fails this test.
+      const files = Array.from({ length: 20 }, (_, index) => new File([], `empty-${index}.csv`));
+      files.push(new File(['ok'], 'valid.docx'));
       if (source === 'pick') {
         fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files } });
       } else {
         fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files } });
       }
       await screen.findByRole('button', { name: 'Remove attachment valid.docx' });
-      expect(screen.getByRole('alert')).toHaveTextContent('a.docx, b.csv');
+      expect(screen.getByRole('alert')).toHaveTextContent('empty-18.csv, empty-19.csv');
       expect(upload).toHaveBeenCalledTimes(1);
       expect(upload).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'valid.docx' }));
       expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
