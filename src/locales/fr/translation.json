@@ -124,6 +124,7 @@
       "browserResult": "Résultat du navigateur",
       "loadingDiff": "Chargement de la comparaison",
       "references": "Références",
+      "emptyFile": "{{name}} : fichier vide (0 octet). Ajoutez du contenu, enregistrez le fichier et sélectionnez-le à nouveau.",
       "uploadFailed": "Échec de l’envoi du fichier",
       "askUser": "Question à l’utilisateur",
       "askUserHistoryTruncated": "Historique des questions tronqué",

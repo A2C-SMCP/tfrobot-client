@@ -331,6 +331,46 @@ impl ActivityEventDraft {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ActivityQuery {
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub levels: Option<Vec<ActivityLevel>>,
+    pub categories: Option<Vec<String>>,
+    pub keyword: Option<String>,
+    pub outcome: Option<ActivityOutcome>,
+    pub correlation_id: Option<String>,
+    #[serde(default)]
+    pub scope: ActivityScopeFilter,
+    pub limit: Option<i64>,
+    pub offset: Option<i64>,
+}
+
+impl Default for ActivityQuery {
+    fn default() -> Self {
+        Self {
+            start_time: None,
+            end_time: None,
+            levels: None,
+            categories: None,
+            keyword: None,
+            outcome: None,
+            correlation_id: None,
+            scope: ActivityScopeFilter::All,
+            limit: Some(50),
+            offset: Some(0),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ActivityPage {
+    pub items: Vec<ActivityEvent>,
+    pub total: i64,
+    pub limit: i64,
+    pub offset: i64,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -408,44 +448,4 @@ mod tests {
         assert_eq!(draft.correlation_id.as_deref(), Some("request-spawned"));
         assert_eq!(draft.fields.unwrap()["trigger"], "client_control");
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ActivityQuery {
-    pub start_time: Option<String>,
-    pub end_time: Option<String>,
-    pub levels: Option<Vec<ActivityLevel>>,
-    pub categories: Option<Vec<String>>,
-    pub keyword: Option<String>,
-    pub outcome: Option<ActivityOutcome>,
-    pub correlation_id: Option<String>,
-    #[serde(default)]
-    pub scope: ActivityScopeFilter,
-    pub limit: Option<i64>,
-    pub offset: Option<i64>,
-}
-
-impl Default for ActivityQuery {
-    fn default() -> Self {
-        Self {
-            start_time: None,
-            end_time: None,
-            levels: None,
-            categories: None,
-            keyword: None,
-            outcome: None,
-            correlation_id: None,
-            scope: ActivityScopeFilter::All,
-            limit: Some(50),
-            offset: Some(0),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ActivityPage {
-    pub items: Vec<ActivityEvent>,
-    pub total: i64,
-    pub limit: i64,
-    pub offset: i64,
 }

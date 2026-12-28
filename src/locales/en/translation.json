@@ -124,6 +124,7 @@
       "browserResult": "Browser result",
       "loadingDiff": "Loading code diff",
       "references": "References",
+      "emptyFile": "{{name}}: File is empty (0 bytes). Save some content and select it again.",
       "uploadFailed": "Upload failed",
       "askUser": "Ask user",
       "askUserHistoryTruncated": "Ask User history truncated",

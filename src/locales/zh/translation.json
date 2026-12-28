@@ -124,6 +124,7 @@
       "browserResult": "浏览器结果",
       "loadingDiff": "正在加载代码差异",
       "references": "引用",
+      "emptyFile": "{{name}}：文件为空（0 字节），请保存内容后重新选择。",
       "uploadFailed": "上传失败",
       "askUser": "询问用户",
       "askUserHistoryTruncated": "询问历史已截断",
